@@ -6,6 +6,15 @@ function applyDetailImportHighlights() {}
 function bindDetailImportEditing() {}
 // #endregion
 
+// 1600×1000 设计稿缩放比例。旧版 Safari 不支持 CSS 里长度相除（100vw/1px），只能在 JS 里算。
+function updateAppScale() {
+    const scale = Math.min(window.innerWidth / 1600, window.innerHeight / 1000, 1);
+    document.documentElement.style.setProperty('--app-scale', String(scale));
+}
+updateAppScale();
+window.addEventListener('resize', updateAppScale);
+window.addEventListener('orientationchange', () => setTimeout(updateAppScale, 200));
+
 //#region 账本与接口
 
 const MANUAL_API_BASE = '';
@@ -65,6 +74,10 @@ const defaultMonthData = (() => {
             othersExpenses: Array.from({ length: 8 }, () => ["", ""]),
             othersTotal: 0,
             cashDays: new Array(_daysInMonth).fill(''),
+            cashOnHand: ['', ''],
+            cashOnHandActual: ['', ''],
+            cashNote: '',
+            notes: [],
             checkDays: new Array(_daysInMonth).fill(''),
             deliveryDetails: { uber: [], riceball: [], panda: [], bm: [], dinein: [] },
             checks: [],
@@ -359,6 +372,80 @@ function sumLedgerDayArray(values) {
     }, 0);
 }
 
+// #region 数字输入显示规则（显示四舍五入，数据保留原始小数）
+// 所有账本数字格子都是 contentEditable / .editable-cell，保存逻辑一律读 textContent。
+// 因此这里不碰文本本身，只用 CSS 伪元素盖住小数显示：
+//   未聚焦 -> 显示四舍五入整数；聚焦编辑 -> 恢复原始文本，用户看到并修改原始小数。
+const NUM_ROUND_SELECTOR = '.cash-val, .editable-cell, .pz-qty-amt-main, .tr-custom-editable, [contenteditable]';
+const NUM_ROUND_TEXT = /^-?\d[\d,]*\.\d+$/;
+
+function numRoundClear(el) {
+    if (!el || el.nodeType !== 1) return;
+    el.classList.remove('num-round');
+    el.removeAttribute('data-num-round');
+    el.style.removeProperty('--num-round-font-size');
+}
+
+function numRoundApply(el) {
+    if (!el || el.nodeType !== 1) return;
+    if (el.matches(':focus') || el.classList.contains('editing')) {
+        numRoundClear(el);
+        return;
+    }
+    const raw = (el.textContent || '').trim();
+    if (!NUM_ROUND_TEXT.test(raw)) {
+        numRoundClear(el);
+        return;
+    }
+    const num = Number(raw.replace(/,/g, ''));
+    if (!Number.isFinite(num)) {
+        numRoundClear(el);
+        return;
+    }
+    const rounded = String(Math.round(num));
+    if (el.classList.contains('num-round') && el.dataset.numRound === rounded) return;
+    el.style.setProperty('--num-round-font-size', getComputedStyle(el).fontSize);
+    el.dataset.numRound = rounded;
+    el.classList.add('num-round');
+}
+
+function numRoundScan(root) {
+    if (!root) return;
+    if (root.nodeType === 1) {
+        if (root.matches(NUM_ROUND_SELECTOR)) numRoundApply(root);
+        root.querySelectorAll(NUM_ROUND_SELECTOR).forEach(numRoundApply);
+    }
+}
+
+document.addEventListener('focusin', (e) => {
+    if (e.target && e.target.nodeType === 1) numRoundClear(e.target);
+}, true);
+
+document.addEventListener('focusout', (e) => {
+    const el = e.target;
+    if (el && el.nodeType === 1) setTimeout(() => numRoundApply(el), 0);
+}, true);
+
+const numRoundObserver = new MutationObserver((records) => {
+    for (const rec of records) {
+        if (rec.type === 'characterData') {
+            numRoundApply(rec.target.parentElement);
+        } else if (rec.type === 'childList') {
+            rec.addedNodes.forEach((node) => {
+                if (node.nodeType === 1) numRoundScan(node);
+            });
+            numRoundApply(rec.target);
+        }
+    }
+});
+function numRoundInit() {
+    numRoundObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
+    numRoundScan(document.body);
+}
+if (document.body) numRoundInit();
+else document.addEventListener('DOMContentLoaded', numRoundInit, { once: true });
+// #endregion
+
 function parseMiniDetailEntry(value) {
     const text = value == null ? '' : String(value).trim();
     if (!text) return { date: '', amount: '', raw: '' };
@@ -577,7 +664,7 @@ function refreshPanelMonthControls() {
         control.yearMenu.classList.toggle('has-many', yearOptions.length > 6);
         control.yearMenu.innerHTML = yearOptions.map((year) => (
             `<button type="button" class="pz-picker-option${Number(year) === Number(currentYear) ? ' active' : ''}" data-panel-year="${year}">${year}</button>`
-        )).join('');
+        )).join('') + '<button type="button" class="pz-picker-option panel-year-create" data-panel-create-year>创建新表</button>';
         control.monthMenu.innerHTML = monthLabels.map((label, index) => (
             `<button type="button" class="pz-picker-option${index === currentMonth ? ' active' : ''}" data-panel-month="${index}">${label}</button>`
         )).join('');
@@ -669,6 +756,12 @@ function initPanelMonthControls() {
         });
 
         yearMenu.addEventListener('click', (e) => {
+            if (e.target.closest('[data-panel-create-year]')) {
+                e.stopPropagation();
+                closePanelMonthMenus();
+                openCreateYearFromPanel(root);
+                return;
+            }
             const btn = e.target.closest('[data-panel-year]');
             if (!btn) return;
             e.stopPropagation();
@@ -1219,7 +1312,7 @@ function showVerifyFrontToast(message) {
 
 //#region 首页 · DOM
 const createYear = document.getElementById('createYear');
-const openCreateYearBtn = document.getElementById('openCreateYearBtn');
+const openNoteBtn = document.getElementById('openNoteBtn');
 const yearAddBtn = document.getElementById('yearAddBtn');
 const yearRemoveModeBtn = document.getElementById('yearRemoveModeBtn');
 const yearNewInput = document.getElementById('yearNewInput');
@@ -1230,7 +1323,7 @@ const deleteConfirmLayer = document.getElementById('deleteConfirmLayer');
 const deleteConfirmText = document.getElementById('deleteConfirmText');
 const DeleteConfirmBtn = document.getElementById('DeleteConfirmBtn');
 const deleteCancelBtn = document.getElementById('deleteCancelBtn');
-const overlayIds = ['expenseLayer', 'costLayer', 'othersLayer', 'cashLayer', 'logLayer', 'detailLayer', 'detailImportPreviewLayer', 'dineinLayer', 'quickLayer', 'quickZLayer', 'qzSaveLayer', 'panelZLayer', 'printLayer', 'totalReportLayer'];
+const overlayIds = ['expenseLayer', 'costLayer', 'othersLayer', 'cashLayer', 'logLayer', 'detailLayer', 'detailImportPreviewLayer', 'dineinLayer', 'quickLayer', 'quickZLayer', 'qzSaveLayer', 'panelZLayer', 'printLayer', 'totalReportLayer', 'noteLayer'];
 const chartBars = Array.from(document.querySelectorAll('.chart-card .bar'));
 const chartBarSlots = Array.from(document.querySelectorAll('.chart-card .bar-slot'));
 const chartCard = document.querySelector('.chart-card');
@@ -1392,6 +1485,17 @@ function openCreateYearPanel() {
     renderYearPicker();
 }
 
+// 从各面板的年份下拉打开：主面板可能被隐藏或盖住，所以把弹窗临时挂进当前面板层。
+function openCreateYearFromPanel(controlRoot) {
+    if (!createYear) return;
+    const layer = controlRoot && controlRoot.closest('.modal-layer');
+    if (layer) {
+        rememberOverlayHome(createYear);
+        layer.appendChild(createYear);
+    }
+    openCreateYearPanel();
+}
+
 function closeCreateYearPanel() {
     if (!createYear) return;
     yearEditMode = false;
@@ -1415,6 +1519,7 @@ function closeCreateYearPanel() {
         yearPickRemoveBtn.textContent = '请选择';
         yearPickRemoveBtn.classList.remove('ready');
     }
+    placeHome(createYear);
 }
 
 // 进入添加模式：右侧输入框 + 确定。
@@ -1662,6 +1767,7 @@ function renderMonthState() {
     panelRefreshCash(data, dayCount);
     panelRefreshDinein(data);
     panelRefreshChecks(currentMonth);
+    panelRefreshNote();
 }
 
 // 切换当前月份并关闭已打开的弹层。
@@ -1976,11 +2082,11 @@ function initExtractor() {
 
 initPanelMonthControls();
 renderYearPicker();
-if (openCreateYearBtn) {
-    openCreateYearBtn.addEventListener('click', (e) => {
+if (openNoteBtn) {
+    openNoteBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        if (createYear?.classList.contains('open')) closeCreateYearPanel();
-        else openCreateYearPanel();
+        panelRefreshNote();
+        openOverlay('noteLayer');
     });
 }
 if (yearAddBtn) {
@@ -2130,6 +2236,192 @@ function openEditableCash() {
     openOverlay('cashLayer');
 }
 
+// 现金面板横线下的 Note：自由文字，每个月一条。
+const cashNoteEl = document.getElementById('cashNote');
+
+function renderCashNote(data) {
+    if (!cashNoteEl || document.activeElement === cashNoteEl) return;
+    cashNoteEl.textContent = (data && data.cashNote) || '';
+    cashNoteEl.classList.toggle('is-empty', !cashNoteEl.textContent);
+}
+
+if (cashNoteEl) {
+    cashNoteEl.addEventListener('click', () => {
+        if (cashReadonlyMode || isReadonlyMode()) return;
+        if (document.activeElement !== cashNoteEl) {
+            cashNoteEl.contentEditable = true;
+            cashNoteEl.focus({ preventScroll: true });
+        }
+    });
+    cashNoteEl.addEventListener('focus', function () {
+        if (cashReadonlyMode || isReadonlyMode()) { this.blur(); return; }
+        this.classList.add('editing');
+        this._oldVal = this.textContent;
+    });
+    cashNoteEl.addEventListener('input', function () {
+        this.classList.toggle('is-empty', !this.textContent);
+    });
+    cashNoteEl.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            this.blur();
+        } else if (e.key === 'Escape') {
+            this.textContent = this._oldVal;
+            this.blur();
+        }
+    });
+    cashNoteEl.addEventListener('blur', function () {
+        this.contentEditable = false;
+        this.classList.remove('editing');
+        if (cashReadonlyMode || isReadonlyMode()) return;
+        const text = (this.textContent || '').trim();
+        this.textContent = text;
+        this.classList.toggle('is-empty', !text);
+        const data = monthData[currentMonth];
+        if (!data || (data.cashNote || '') === text) return;
+        data.cashNote = text;
+        saveToStorage();
+    });
+}
+
+// Note 面板：每个月多条 note，数字按钮切换。
+var noteState = { selected: -1, editing: false, draftIndex: -1, month: null };
+
+function getMonthNotes() {
+    const data = monthData[currentMonth];
+    if (!data) return [];
+    if (!Array.isArray(data.notes)) data.notes = [];
+    return data.notes;
+}
+
+function panelRefreshNote() {
+    const body = document.getElementById('noteBody');
+    if (!body || !noteState) return;
+    if (noteState.month !== currentMonth) {
+        noteState.month = currentMonth;
+        endNoteEdit();
+        noteState.selected = -1;
+    }
+    const notes = getMonthNotes();
+    const readonly = isReadonlyMode();
+    if (!noteState.editing && (noteState.selected < 0 || noteState.selected >= notes.length)) {
+        noteState.selected = notes.length ? 0 : -1;
+    }
+    const tabs = notes.map((_, i) => `<button type="button" class="tr-custom-template-btn${i === noteState.selected && noteState.draftIndex < 0 ? ' active' : ''}" data-note-index="${i}">${i + 1}</button>`);
+    if (noteState.draftIndex >= 0) tabs.push('<button type="button" class="tr-custom-template-btn pending active" aria-label="未保存 note"></button>');
+    document.getElementById('noteTabs').innerHTML = tabs.join('');
+
+    const editor = document.getElementById('noteEditor');
+    const view = document.getElementById('noteView');
+    body.classList.toggle('is-editing', noteState.editing);
+    document.getElementById('noteNewBtn').hidden = readonly;
+    document.getElementById('noteNewBtn').disabled = noteState.editing;
+    document.getElementById('noteActions').hidden = readonly || noteState.editing || noteState.selected < 0;
+    editor.hidden = !noteState.editing;
+    document.getElementById('noteEditActions').hidden = !noteState.editing;
+    document.getElementById('noteFillRow').hidden = !noteState.editing;
+    view.hidden = noteState.editing;
+    view.textContent = noteState.selected >= 0 ? (notes[noteState.selected] || '') : '';
+}
+
+function startNoteEdit(index) {
+    const notes = getMonthNotes();
+    noteState.editing = true;
+    noteState.prevSelected = noteState.selected;
+    noteState.draftIndex = index >= notes.length ? index : -1;
+    noteState.selected = index;
+    const editor = document.getElementById('noteEditor');
+    editor.value = notes[index] || '';
+    panelRefreshNote();
+    editor.focus();
+}
+
+function endNoteEdit() {
+    noteState.editing = false;
+    noteState.draftIndex = -1;
+}
+
+document.getElementById('noteNewBtn')?.addEventListener('click', () => {
+    if (isReadonlyMode() || noteState.editing) return;
+    startNoteEdit(getMonthNotes().length);
+});
+
+document.getElementById('noteEditBtn')?.addEventListener('click', () => {
+    if (isReadonlyMode() || noteState.selected < 0) return;
+    startNoteEdit(noteState.selected);
+});
+
+document.getElementById('noteDeleteBtn')?.addEventListener('click', () => {
+    const notes = getMonthNotes();
+    if (isReadonlyMode() || noteState.selected < 0) return;
+    if (!window.confirm(`删除 Note ${noteState.selected + 1}？`)) return;
+    notes.splice(noteState.selected, 1);
+    noteState.selected = Math.min(noteState.selected, notes.length - 1);
+    panelRefreshNote();
+    saveToStorage();
+});
+
+document.getElementById('noteCancelBtn')?.addEventListener('click', () => {
+    endNoteEdit();
+    noteState.selected = noteState.prevSelected;
+    panelRefreshNote();
+});
+
+document.getElementById('noteSaveBtn')?.addEventListener('click', () => {
+    const notes = getMonthNotes();
+    const text = document.getElementById('noteEditor').value;
+    if (noteState.draftIndex >= 0) {
+        notes.push(text);
+        noteState.selected = notes.length - 1;
+    } else {
+        notes[noteState.selected] = text;
+    }
+    endNoteEdit();
+    panelRefreshNote();
+    saveToStorage();
+});
+
+function getNoteFillText(key) {
+    const data = monthData[currentMonth] || {};
+    const cashDays = Array.isArray(data.cashDays) ? data.cashDays : [];
+    const midpoint = Math.min(15, Math.ceil(cashDays.length / 2));
+    const cash1 = sumLedgerDayArray(cashDays.slice(0, midpoint));
+    const cash2 = sumLedgerDayArray(cashDays.slice(midpoint));
+    const salaryRows = Array.isArray(data.salaryRows) ? data.salaryRows : [];
+    const salarySum = (col) => salaryRows.reduce((sum, row) => sum + parseVal((row || [])[col]), 0);
+    const fills = {
+        cashTotal: ['现金Total', cash1 + cash2],
+        cash1: ['现金1-15', cash1],
+        cash2: ['现金16-31', cash2],
+        salary1: ['工资1-15', salarySum(1)],
+        salary2: ['工资16-31', salarySum(2)],
+    };
+    const [label, value] = fills[key] || [];
+    if (!label) return '';
+    return `${label}: ${formatCategoryDisplay(value) || 0}`;
+}
+
+const noteFillRow = document.getElementById('noteFillRow');
+noteFillRow?.addEventListener('mousedown', (e) => {
+    if (e.target.closest('[data-note-fill]')) e.preventDefault();
+});
+noteFillRow?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-note-fill]');
+    const editor = document.getElementById('noteEditor');
+    if (!btn || !noteState.editing || !editor) return;
+    const text = getNoteFillText(btn.dataset.noteFill);
+    if (!text) return;
+    editor.focus();
+    editor.setRangeText(text, editor.selectionStart, editor.selectionEnd, 'end');
+});
+
+document.getElementById('noteTabs')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-note-index]');
+    if (!btn || noteState.editing) return;
+    noteState.selected = Number(btn.dataset.noteIndex);
+    panelRefreshNote();
+});
+
 function panelRefreshCash(data, dayCount) {
     const cashColumnA = document.getElementById('cashColumnA');
     const cashColumnB = document.getElementById('cashColumnB');
@@ -2149,6 +2441,13 @@ function panelRefreshCash(data, dayCount) {
         col.appendChild(li);
     };
 
+    [cashColumnA, cashColumnB].forEach((col, half) => {
+        const row = document.createElement('li');
+        row.className = 'cash-initial-row';
+        row.dataset.half = half;
+        col.appendChild(row);
+    });
+
     firstHalf.forEach((value, i) => {
         renderCashItem(value, i, cashColumnA);
     });
@@ -2157,16 +2456,213 @@ function panelRefreshCash(data, dayCount) {
     });
 
     // 更新现金面板上下半区与合计。
-    const updateCashTotals = () => {
-        const dCount = data.cashDays.length;
-        const fhTotal = sumLedgerDayArray(data.cashDays.slice(0, midpoint));
-        const shTotal = sumLedgerDayArray(data.cashDays.slice(midpoint));
+    const getCashOnHand = () => (Array.isArray(data.cashOnHand) ? data.cashOnHand : ['', '']);
+    const formatOnHand = (value) => {
+        const normalized = normalizeLedgerDayValue(value);
+        return normalized === '' ? '' : formatLedgerCellDisplay(normalized);
+    };
 
-        document.getElementById('cashFirstHalf').innerHTML = `<span class="cash-date">Total :</span> <span>${formatCategoryDisplay(fhTotal)}</span>`;
-        document.getElementById('cashSecondHalf').innerHTML = `<span class="cash-date">Total :</span> <span>${formatCategoryDisplay(shTotal)}</span>`;
-        document.getElementById('cashGrandTotal').innerHTML = `<span class="cash-date">Total :</span> <span style="font-weight:normal;">${formatCategoryDisplay(fhTotal + shTotal)}</span>`;
+    // 预计 On Hand = 初始金额（不填按 0）+ 这半月 Total；填了实际 On Hand 就以实际为准。
+    const initialAmount = (value) => {
+        const n = normalizeLedgerDayValue(value);
+        return n === '' || n === 'off' ? 0 : Number(n);
+    };
+    const getCashOnHandActual = () => (Array.isArray(data.cashOnHandActual) ? data.cashOnHandActual : ['', '']);
+    const halfTotals = () => [
+        sumLedgerDayArray(data.cashDays.slice(0, midpoint)),
+        sumLedgerDayArray(data.cashDays.slice(midpoint)),
+    ];
+    const updateGrandTotalOnHand = () => {
+        const onHand = getCashOnHand();
+        const actual = getCashOnHandActual();
+        const totals = halfTotals();
+        let grand = 0;
+        let anyReal = false;
+        [['cashOnHandRealFirst', 0], ['cashOnHandRealSecond', 1]].forEach(([id, i]) => {
+            const predicted = initialAmount(onHand[i]) + totals[i];
+            const real = normalizeLedgerDayValue(actual[i]);
+            const hasReal = real !== '' && real !== 'off';
+            if (hasReal) anyReal = true;
+            const shown = hasReal ? Number(real) : predicted;
+            grand += shown;
+            const diffEl = document.getElementById(`${id}Diff`);
+            if (diffEl) {
+                const diff = Math.round(shown - totals[i]);
+                diffEl.textContent = hasReal ? `(${diff > 0 ? '+' : ''}${diff})` : '';
+                diffEl.classList.toggle('is-pos', diff > 0);
+                diffEl.classList.toggle('is-neg', diff < 0);
+            }
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.dataset.placeholder = formatCategoryDisplay(predicted);
+            if (document.activeElement !== el) {
+                el.textContent = hasReal ? formatLedgerCellDisplay(real) : '';
+                el.classList.toggle('is-empty', !hasReal);
+            }
+        });
+        const grandText = anyReal ? String(Math.round(grand)) : formatCategoryDisplay(grand);
+        document.getElementById('cashGrandTotalOnHand').textContent = grandText ? `(${grandText})` : '';
+        let anyInitial = false;
+        document.querySelectorAll('#cashLayer .cash-initial-row').forEach((tag) => {
+            tag.textContent = formatOnHand(onHand[Number(tag.dataset.half)]);
+            if (tag.textContent) anyInitial = true;
+        });
+        const columns = document.querySelector('#cashLayer .cash-columns');
+        if (columns) columns.classList.toggle('has-initial', anyInitial);
+    };
+    const initialFieldHtml = (id, value) => {
+        const text = formatOnHand(value);
+        const empty = text ? '' : ' is-empty';
+        return `<span class="cash-val cash-onhand-initial${empty}" id="${id}">${text}</span>`;
+    };
+
+    // On Hand 默认只是普通文字；点标签或值才变成输入框，样式/行为跟现金格子一致。
+    const bindCashOnHandInputs = () => {
+        [['cashOnHandFirstHalf', 0], ['cashOnHandSecondHalf', 1]].forEach(([id, index]) => {
+            const el = document.getElementById(id);
+            if (!el || el._onHandBound) return;
+            el._onHandBound = true;
+
+            const activate = () => {
+                if (cashReadonlyMode || isReadonlyMode()) return;
+                el.classList.add('is-open');
+                if (document.activeElement !== el) {
+                    el.contentEditable = true;
+                    el.focus({ preventScroll: true });
+                }
+            };
+
+            const label = el.closest('.cash-onhand-line')?.querySelector('.cash-date');
+            if (label) label.addEventListener('click', activate);
+            el.addEventListener('click', activate);
+            el.addEventListener('input', function () {
+                this.classList.toggle('is-empty', !(this.textContent || '').trim());
+            });
+
+            el.addEventListener('focus', function () {
+                if (cashReadonlyMode || isReadonlyMode()) { this.blur(); return; }
+                this.classList.add('editing');
+                this._oldVal = this.textContent;
+                const range = document.createRange();
+                range.selectNodeContents(this);
+                const sel = window.getSelection();
+                sel.removeAllRanges();
+                sel.addRange(range);
+            });
+            el.addEventListener('keydown', function (e) {
+                if (cashReadonlyMode || isReadonlyMode()) { e.preventDefault(); this.blur(); return; }
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    this.blur();
+                } else if (e.key === 'Escape') {
+                    this.textContent = this._oldVal;
+                    this.blur();
+                }
+            });
+            el.addEventListener('blur', function () {
+                this.contentEditable = false;
+                this.classList.remove('editing');
+                if (cashReadonlyMode || isReadonlyMode()) return;
+                window.getSelection().removeAllRanges();
+                const rawText = (this.textContent || '').trim();
+                if (!Array.isArray(data.cashOnHand)) data.cashOnHand = ['', ''];
+                if (rawText === '') {
+                    data.cashOnHand[index] = '';
+                    this.textContent = '';
+                } else {
+                    const matched = rawText.replace(/,/g, '').match(/-?\d+(?:\.\d+)?/);
+                    const newValue = matched ? parseFloat(matched[0]) : NaN;
+                    if (!isNaN(newValue)) {
+                        data.cashOnHand[index] = newValue;
+                        this.textContent = formatLedgerCellDisplay(newValue);
+                    } else {
+                        this.textContent = this._oldVal;
+                    }
+                }
+                this.classList.toggle('is-empty', !(this.textContent || '').trim());
+                this.classList.remove('is-open');
+                updateGrandTotalOnHand();
+                saveToStorage();
+            });
+        });
+    };
+
+    // 实际 On Hand：默认显示预计值；点开后预计值变成 placeholder，输入的是手上真实金额。清空就回到预计值。
+    const bindCashOnHandReal = () => {
+        [['cashOnHandRealFirst', 0], ['cashOnHandRealSecond', 1]].forEach(([id, index]) => {
+            const el = document.getElementById(id);
+            if (!el || el._onHandRealBound) return;
+            el._onHandRealBound = true;
+            const line = el.closest('.cash-onhand-line');
+            line.addEventListener('click', (e) => {
+                if (e.target.closest('.cash-date, .cash-onhand-initial')) return;
+                if (cashReadonlyMode || isReadonlyMode()) return;
+                if (document.activeElement !== el) {
+                    el.contentEditable = true;
+                    el.focus({ preventScroll: true });
+                }
+            });
+            el.addEventListener('input', function () {
+                this.classList.toggle('is-empty', !(this.textContent || '').trim());
+            });
+            el.addEventListener('focus', function () {
+                if (cashReadonlyMode || isReadonlyMode()) { this.blur(); return; }
+                this.classList.add('editing');
+                this._oldVal = this.textContent;
+                const range = document.createRange();
+                range.selectNodeContents(this);
+                const sel = window.getSelection();
+                sel.removeAllRanges();
+                sel.addRange(range);
+            });
+            el.addEventListener('keydown', function (e) {
+                if (cashReadonlyMode || isReadonlyMode()) { e.preventDefault(); this.blur(); return; }
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    this.blur();
+                } else if (e.key === 'Escape') {
+                    this.textContent = this._oldVal;
+                    this.blur();
+                }
+            });
+            el.addEventListener('blur', function () {
+                this.contentEditable = false;
+                this.classList.remove('editing');
+                if (cashReadonlyMode || isReadonlyMode()) return;
+                window.getSelection().removeAllRanges();
+                const rawText = (this.textContent || '').trim();
+                if (!Array.isArray(data.cashOnHandActual)) data.cashOnHandActual = ['', ''];
+                if (rawText === '') {
+                    data.cashOnHandActual[index] = '';
+                } else {
+                    const matched = rawText.replace(/,/g, '').match(/-?\d+(?:\.\d+)?/);
+                    const newValue = matched ? parseFloat(matched[0]) : NaN;
+                    if (!isNaN(newValue)) data.cashOnHandActual[index] = newValue;
+                }
+                updateGrandTotalOnHand();
+                saveToStorage();
+            });
+        });
+    };
+
+    const updateCashTotals = () => {
+        const [fhTotal, shTotal] = halfTotals();
+        const onHand = getCashOnHand();
+        const realField = (id) => `<span class="cash-val cash-onhand-real is-empty" id="${id}"></span><span class="cash-onhand-diff" id="${id}Diff"></span>`;
+
+        document.getElementById('cashFirstHalf').innerHTML =
+            `<span class="cash-total-line"><span class="cash-date">Total :</span> <span class="cash-val">${formatCategoryDisplay(fhTotal)}</span></span>`
+            + `<span class="cash-onhand-line"><span class="cash-date">On Hand :</span>${initialFieldHtml('cashOnHandFirstHalf', onHand[0])}${realField('cashOnHandRealFirst')}</span>`;
+        document.getElementById('cashSecondHalf').innerHTML =
+            `<span class="cash-total-line"><span class="cash-date">Total :</span> <span class="cash-val">${formatCategoryDisplay(shTotal)}</span></span>`
+            + `<span class="cash-onhand-line"><span class="cash-date">On Hand :</span>${initialFieldHtml('cashOnHandSecondHalf', onHand[1])}${realField('cashOnHandRealSecond')}</span>`;
+        document.getElementById('cashGrandTotalValue').textContent = formatCategoryDisplay(fhTotal + shTotal);
+        updateGrandTotalOnHand();
+        bindCashOnHandInputs();
+        bindCashOnHandReal();
     };
     updateCashTotals();
+    renderCashNote(data);
 
     document.querySelectorAll('.cash-item').forEach(li => {
         const valElem = li.querySelector('.cash-val');

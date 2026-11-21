@@ -122,9 +122,9 @@
                                     <span class="icon-label">记录</span>
                                 </div>
                                 <div class="icon-with-label">
-                                    <button class="header-icon-btn create-year-icon-btn" type="button"
-                                        id="openCreateYearBtn" aria-label="创建年份">📅</button>
-                                    <span class="icon-label">创建</span>
+                                    <button class="header-icon-btn" type="button" id="openNoteBtn"
+                                        aria-label="Open note">📝</button>
+                                    <span class="icon-label">Note</span>
                                 </div>
                             </div>
                 </div>
@@ -326,8 +326,15 @@
 
                     <div class="footer-line-solid"></div>
                     <div class="footer-row grand-total" id="cashGrandTotal">
-                        <span>Total :</span>
-                        <span class="cash-val" style="min-width:auto; padding:0; "></span>
+                        <div class="grand-total-item cash-note-item">
+                            <div class="cash-note" id="cashNote" data-placeholder="Note"></div>
+                        </div>
+                        <div class="grand-total-item">
+                            <span class="cash-date">Total :</span>
+                            <span class="grand-total-value">
+                                <span id="cashGrandTotalValue"></span><span class="cash-grand-onhand" id="cashGrandTotalOnHand"></span>
+                            </span>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -1131,6 +1138,62 @@
                 </div>
                 <div class="title-rule"></div>
                 <div class="log-list" id="logList"></div>
+            </section>
+        </div>
+        <!-- Note -->
+        <div class="modal-layer" id="noteLayer" aria-hidden="true">
+            <section class="note-panel" role="dialog" aria-modal="true" aria-label="Note">
+                <div class="panel-header inline-month-header">
+                    <button class="red-dot" type="button" data-close="noteLayer" aria-label="Back"></button>
+                    <h2 class="panel-title">Note</h2>
+                    <div class="panel-month-controls" data-panel-month-controls>
+                        <button type="button" class="panel-month-nav panel-month-prev" aria-label="上一月">◀</button>
+                        <button type="button" class="pz-date-toggle">2026 MAY</button>
+                        <button type="button" class="panel-month-nav panel-month-next" aria-label="下一月">▶</button>
+                        <div class="pz-date-selects">
+                            <div class="print-field pz-picker">
+                                <button type="button" class="pz-picker-btn panel-month-year-btn" aria-label="查看年份"
+                                    aria-expanded="false"></button>
+                                <div class="pz-picker-menu panel-month-year-menu"></div>
+                            </div>
+                            <div class="print-field pz-picker">
+                                <button type="button" class="pz-picker-btn panel-month-month-btn" aria-label="查看月份"
+                                    aria-expanded="false"></button>
+                                <div class="pz-picker-menu panel-month-month-menu"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="title-rule"></div>
+                <div class="tr-custom-page note-body" id="noteBody">
+                    <div class="tr-custom-toolbar note-toolbar">
+                        <div class="tr-custom-selector-panel note-selector">
+                            <button type="button" class="tr-custom-action-btn primary note-new-btn" id="noteNewBtn">新建</button>
+                            <div class="tr-custom-selector-items note-tabs" id="noteTabs"></div>
+                        </div>
+                        <div class="tr-custom-create-actions note-actions" id="noteActions" hidden>
+                            <button type="button" class="tr-custom-action-btn note-delete-btn" id="noteDeleteBtn">删除</button>
+                            <button type="button" class="tr-custom-action-btn" id="noteEditBtn">编辑</button>
+                        </div>
+                    </div>
+                    <div class="note-fill-row" id="noteFillRow" hidden>
+                        <span class="note-fill-label">现金:</span>
+                        <button type="button" class="tr-custom-fill-btn" data-note-fill="cashTotal">Total</button>
+                        <button type="button" class="tr-custom-fill-btn" data-note-fill="cash1">1-15</button>
+                        <button type="button" class="tr-custom-fill-btn" data-note-fill="cash2">16-31</button>
+                        <span class="note-fill-label">工资:</span>
+                        <button type="button" class="tr-custom-fill-btn" data-note-fill="salary1">1-15</button>
+                        <button type="button" class="tr-custom-fill-btn" data-note-fill="salary2">16-31</button>
+                    </div>
+                    <div class="tr-custom-table-wrap note-content" id="noteContent">
+                        <div class="note-view" id="noteView"></div>
+                        <textarea class="note-editor" id="noteEditor" hidden></textarea>
+                        <div class="note-edit-actions" id="noteEditActions" hidden>
+                            <button type="button" class="tr-custom-action-btn" id="noteCancelBtn">取消</button>
+                            <button type="button" class="tr-custom-action-btn primary" id="noteSaveBtn">保存</button>
+                        </div>
+                    </div>
+                </div>
             </section>
         </div>
 

@@ -44,6 +44,10 @@ def ledger_default_month(month_index: int = 0, year: int | None = None) -> dict:
         "costExpenses": [["", ""] for _ in range(8)],
         "costTotal": 0,
         "cashDays": [""] * days,
+        "cashOnHand": ["", ""],
+        "cashOnHandActual": ["", ""],
+        "cashNote": "",
+        "notes": [],
         "checkDays": [""] * days,
         "deliveryDetails": {"uber": [], "riceball": [], "panda": [], "bm": [], "dinein": []},
         "checks": [],
@@ -163,6 +167,11 @@ def ledger_normalize_payload(raw, year: int | None = None) -> list:
         cost_raw = item.get("costExpenses")
         month["costExpenses"] = ledger_normalize_pair_rows(cost_raw, max(8, len(cost_raw) if isinstance(cost_raw, list) else 0), 2)
         month["cashDays"] = ledger_normalize_number_array(item.get("cashDays"), month_days)
+        month["cashOnHand"] = ledger_normalize_number_array(item.get("cashOnHand"), 2)
+        month["cashOnHandActual"] = ledger_normalize_number_array(item.get("cashOnHandActual"), 2)
+        month["cashNote"] = "" if item.get("cashNote") is None else str(item.get("cashNote"))
+        notes = item.get("notes")
+        month["notes"] = [("" if n is None else str(n)) for n in notes] if isinstance(notes, list) else []
         month["checkDays"] = ledger_normalize_number_array(item.get("checkDays"), month_days)
         delivery = item.get("deliveryDetails")
         if isinstance(delivery, dict):
