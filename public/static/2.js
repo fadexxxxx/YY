@@ -10,30 +10,19 @@
   };
 
   var OVERVIEW_FIELDS = ['现金收入', '现金小费', '75折单数', '75折金额', '作废订单数', '作废金额', '取消单数', '取消金额', '应收现金', '实收金额', '差额'];
-  var OVERVIEW_COLUMNS_MOBILE = [
-    { type: 'year' },
-    { type: 'single', key: '现金收入', label: '现金', head: 'dv-h-cash' },
-    { type: 'single', key: '现金小费', label: '小费', head: 'dv-h-tip' },
-    { type: 'pair', label: '75折', qtyKey: '75折单数', amtKey: '75折金额', head: 'dv-h-fold' },
-    { type: 'pair', label: '作废', qtyKey: '作废订单数', amtKey: '作废金额', head: 'dv-h-void' },
-    { type: 'pair', label: '取消', qtyKey: '取消单数', amtKey: '取消金额', head: 'dv-h-cancel' },
-    { type: 'single', key: '应收现金', label: '应收', head: 'dv-h-due', ink: 'dv-ink-green' },
-    { type: 'single', key: '实收金额', label: '实收', head: 'dv-h-got', ink: 'dv-ink-purple' },
-    { type: 'single', key: '差额', label: '差额', head: 'dv-h-diff', ink: 'dv-ink-red' }
+  var OVERVIEW_HEAD = [
+    { key: '现金收入', label: '现金', head: 'dv-h-cash' },
+    { key: '现金小费', label: '小费', head: 'dv-h-tip' }
   ];
-  var OVERVIEW_COLUMNS_DESKTOP = [
-    { type: 'year' },
-    { type: 'single', key: '现金收入', label: '现金', head: 'dv-h-cash' },
-    { type: 'single', key: '现金小费', label: '小费', head: 'dv-h-tip' },
-    { type: 'single', key: '75折单数', label: '75单', head: 'dv-h-fold-n' },
-    { type: 'single', key: '75折金额', label: '75折', head: 'dv-h-fold' },
-    { type: 'single', key: '作废订单数', label: '作废数', head: 'dv-h-void-n' },
-    { type: 'single', key: '作废金额', label: '作废', head: 'dv-h-void' },
-    { type: 'single', key: '取消单数', label: '取消数', head: 'dv-h-cancel-n' },
-    { type: 'single', key: '取消金额', label: '取消', head: 'dv-h-cancel' },
-    { type: 'single', key: '应收现金', label: '应收', head: 'dv-h-due', ink: 'dv-ink-green' },
-    { type: 'single', key: '实收金额', label: '实收', head: 'dv-h-got', ink: 'dv-ink-purple' },
-    { type: 'single', key: '差额', label: '差额', head: 'dv-h-diff', ink: 'dv-ink-red' }
+  var OVERVIEW_PAIRS = [
+    { label: '75折', qtyKey: '75折单数', qtyLabel: '75单', amtKey: '75折金额', amtLabel: '75折', head: 'dv-h-fold', qtyHead: 'dv-h-fold-n' },
+    { label: '作废', qtyKey: '作废订单数', qtyLabel: '作废数', amtKey: '作废金额', amtLabel: '作废', head: 'dv-h-void', qtyHead: 'dv-h-void-n' },
+    { label: '取消', qtyKey: '取消单数', qtyLabel: '取消数', amtKey: '取消金额', amtLabel: '取消', head: 'dv-h-cancel', qtyHead: 'dv-h-cancel-n' }
+  ];
+  var OVERVIEW_TAIL = [
+    { key: '应收现金', label: '应收', head: 'dv-h-due', ink: 'dv-ink-green' },
+    { key: '实收金额', label: '实收', head: 'dv-h-got', ink: 'dv-ink-purple' },
+    { key: '差额', label: '差额', head: 'dv-h-diff', ink: 'dv-ink-red' }
   ];
   var MONTH_ZH = ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一', '十二'];
   var MOBILE_MQ = window.matchMedia('(max-width: 480px)');
@@ -111,16 +100,22 @@
     }
   }
 
+  function setImportBtnText(text, title) {
+    var btn = document.getElementById('dvImportBtn');
+    if (!btn) return;
+    btn.textContent = text;
+    btn.title = title || text;
+  }
+
+  function setImportMsg(msg) {
+    setImportBtnText(msg || '导入 Excel', msg || '');
+  }
+
   function saveCopies() {
     try {
       localStorage.setItem(COPIES_KEY, JSON.stringify(copies));
     } catch (e) {
-      var el = document.getElementById('dvImportStatus');
-      if (el) {
-        el.textContent = '副本保存失败（本地空间不足）';
-        el.title = el.textContent;
-        el.classList.add('is-msg', 'is-error');
-      }
+      setImportMsg('副本保存失败（本地空间不足）');
     }
   }
 
@@ -161,17 +156,20 @@
     });
   }
 
-  function panelTitleEl() {
-    return document.querySelector('#dataViewLayer .panel-title');
+  function ce(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
   }
 
   function setPanelTitle(text) {
-    var el = panelTitleEl();
+    var el = document.querySelector('#dataViewLayer .panel-title');
     if (el) el.textContent = text;
   }
 
   function setImportVisible(on) {
-    var box = document.querySelector('#dataViewLayer .dv-import');
+    var box = document.querySelector('#dataViewLayer .import-header-actions');
     if (box) box.hidden = !on;
   }
 
@@ -222,24 +220,17 @@
     return !!selectedMonths[year][month];
   }
 
-  function isAllOn(year) {
-    var months = monthsOf(year);
-    for (var i = 0; i < months.length; i++) {
-      if (!isMonthOn(year, months[i])) return false;
-    }
-    return months.length > 0;
+  function selectedMonthList(year) {
+    return monthsOf(year).filter(function (month) { return isMonthOn(year, month); });
   }
 
   function hasAnyMonth(year) {
-    var months = monthsOf(year);
-    for (var i = 0; i < months.length; i++) {
-      if (isMonthOn(year, months[i])) return true;
-    }
-    return false;
+    return selectedMonthList(year).length > 0;
   }
 
-  function selectedMonthList(year) {
-    return monthsOf(year).filter(function (month) { return isMonthOn(year, month); });
+  function isAllOn(year) {
+    var all = monthsOf(year);
+    return all.length > 0 && selectedMonthList(year).length === all.length;
   }
 
   function setMonth(year, month, on) {
@@ -256,12 +247,13 @@
     return mode === 'detail' ? DETAIL_FIELDS : OVERVIEW_FIELDS;
   }
 
+  function selectedFieldCount(mode) {
+    return fieldsOf(mode).filter(function (name) { return !!selectedFields[mode][name]; }).length;
+  }
+
   function isAllFieldsOn(mode) {
     var fields = fieldsOf(mode);
-    for (var i = 0; i < fields.length; i++) {
-      if (!selectedFields[mode][fields[i]]) return false;
-    }
-    return fields.length > 0;
+    return fields.length > 0 && selectedFieldCount(mode) === fields.length;
   }
 
   function setAllFields(mode, on) {
@@ -270,76 +262,44 @@
     });
   }
 
-  function selectedFieldCount(mode) {
-    var fields = fieldsOf(mode);
-    var n = 0;
-    for (var i = 0; i < fields.length; i++) {
-      if (selectedFields[mode][fields[i]]) n++;
-    }
-    return n;
-  }
-
   function paintFilterCount() {
     var el = document.getElementById('dvFilterCount');
     if (el) el.textContent = String(selectedFieldCount(viewMode));
   }
 
-  function filterOverlay() {
-    return document.getElementById('dvFilterOverlay');
+  function setLayer(id, on, btnId) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.classList.toggle('active', !!on);
+    el.setAttribute('aria-hidden', on ? 'false' : 'true');
+    if (!btnId) return;
+    var btn = document.getElementById(btnId);
+    if (btn) btn.classList.toggle('active', !!on);
   }
 
-  function isFilterOpen() {
-    var el = filterOverlay();
+  function isLayerOpen(id) {
+    var el = document.getElementById(id);
     return !!(el && el.classList.contains('active'));
   }
+
+  function isFilterOpen() { return isLayerOpen('dvFilterOverlay'); }
+  function isRangeOpen() { return isLayerOpen('dvRangeOverlay'); }
+  function isOrderOpen() { return isLayerOpen('dvOrderOverlay'); }
+
+  function closeFilter() { setLayer('dvFilterOverlay', false, 'dvFilterBtn'); }
+  function closeRange() { setLayer('dvRangeOverlay', false, 'dvRangeBtn'); }
+  function closeOrder() { setLayer('dvOrderOverlay', false); }
 
   function openFilter() {
     closeRange();
     closeOrder();
-    var el = filterOverlay();
-    var btn = document.getElementById('dvFilterBtn');
-    if (!el) return;
-    el.classList.add('active');
-    el.setAttribute('aria-hidden', 'false');
-    if (btn) btn.classList.add('active');
-  }
-
-  function closeFilter() {
-    var el = filterOverlay();
-    var btn = document.getElementById('dvFilterBtn');
-    if (!el) return;
-    el.classList.remove('active');
-    el.setAttribute('aria-hidden', 'true');
-    if (btn) btn.classList.remove('active');
-  }
-
-  function rangeOverlay() {
-    return document.getElementById('dvRangeOverlay');
-  }
-
-  function isRangeOpen() {
-    var el = rangeOverlay();
-    return !!(el && el.classList.contains('active'));
+    setLayer('dvFilterOverlay', true, 'dvFilterBtn');
   }
 
   function openRange() {
     closeFilter();
     closeOrder();
-    var el = rangeOverlay();
-    var btn = document.getElementById('dvRangeBtn');
-    if (!el) return;
-    el.classList.add('active');
-    el.setAttribute('aria-hidden', 'false');
-    if (btn) btn.classList.add('active');
-  }
-
-  function closeRange() {
-    var el = rangeOverlay();
-    var btn = document.getElementById('dvRangeBtn');
-    if (!el) return;
-    el.classList.remove('active');
-    el.setAttribute('aria-hidden', 'true');
-    if (btn) btn.classList.remove('active');
+    setLayer('dvRangeOverlay', true, 'dvRangeBtn');
   }
 
   function paint() {
@@ -369,21 +329,10 @@
     YEARS.forEach(function (year) {
       var months = selectedMonthList(year);
       if (!months.length) return;
-      var item = document.createElement('span');
-      item.className = 'dv-range-year';
+      var item = ce('span', 'dv-range-year');
       item.setAttribute('data-year', String(year));
-
-      var yearEl = document.createElement('span');
-      yearEl.className = 'dv-range-year-num';
-      yearEl.textContent = String(year);
-      item.appendChild(yearEl);
-
-      if (!isAllOn(year)) {
-        var monthsEl = document.createElement('span');
-        monthsEl.textContent = months.join(' ');
-        item.appendChild(monthsEl);
-      }
-
+      item.appendChild(ce('span', 'dv-range-year-num', String(year)));
+      if (!isAllOn(year)) item.appendChild(ce('span', '', months.join(' ')));
       host.appendChild(item);
     });
   }
@@ -393,7 +342,23 @@
   }
 
   function overviewColumnDefs() {
-    return isMobile() ? OVERVIEW_COLUMNS_MOBILE : OVERVIEW_COLUMNS_DESKTOP;
+    var cols = [{ type: 'year' }];
+    var mobile = isMobile();
+    OVERVIEW_HEAD.forEach(function (c) {
+      cols.push({ type: 'single', key: c.key, label: c.label, head: c.head });
+    });
+    OVERVIEW_PAIRS.forEach(function (p) {
+      if (mobile) {
+        cols.push({ type: 'pair', label: p.label, qtyKey: p.qtyKey, amtKey: p.amtKey, head: p.head });
+      } else {
+        cols.push({ type: 'single', key: p.qtyKey, label: p.qtyLabel, head: p.qtyHead });
+        cols.push({ type: 'single', key: p.amtKey, label: p.amtLabel, head: p.head });
+      }
+    });
+    OVERVIEW_TAIL.forEach(function (c) {
+      cols.push({ type: 'single', key: c.key, label: c.label, head: c.head, ink: c.ink });
+    });
+    return cols;
   }
 
   function pairColumnMode(col) {
@@ -438,23 +403,14 @@
 
   function makeOverviewPairCell(col, values) {
     var mode = pairColumnMode(col);
-    var td = document.createElement('td');
+    var td = ce('td');
     if (mode === 'both') {
-      var stack = document.createElement('div');
-      stack.className = 'dv-pair-stack-inner';
-      var qty = document.createElement('span');
-      qty.className = 'dv-pair-qty';
-      qty.textContent = fieldText(values, col.qtyKey);
-      var amt = document.createElement('span');
-      amt.textContent = fieldText(values, col.amtKey);
-      stack.appendChild(qty);
-      stack.appendChild(amt);
+      var stack = ce('div', 'dv-pair-stack-inner');
+      stack.appendChild(ce('span', 'dv-pair-qty', fieldText(values, col.qtyKey)));
+      stack.appendChild(ce('span', '', fieldText(values, col.amtKey)));
       td.appendChild(stack);
     } else if (mode === 'qty') {
-      var qtyOnly = document.createElement('span');
-      qtyOnly.className = 'dv-pair-qty';
-      qtyOnly.textContent = fieldText(values, col.qtyKey);
-      td.appendChild(qtyOnly);
+      td.appendChild(ce('span', 'dv-pair-qty', fieldText(values, col.qtyKey)));
     } else if (mode === 'amt') {
       td.textContent = fieldText(values, col.amtKey);
     }
@@ -462,9 +418,7 @@
   }
 
   function overviewYearsActive() {
-    return YEARS.filter(function (year) {
-      return selectedMonthList(year).length > 0;
-    });
+    return YEARS.filter(hasAnyMonth);
   }
 
   function yearShortLabel(year) {
@@ -472,34 +426,24 @@
   }
 
   function appendOverviewThead(table, cols) {
-    var thead = document.createElement('thead');
-    var headRow = document.createElement('tr');
+    var thead = ce('thead');
+    var headRow = ce('tr');
     cols.forEach(function (col) {
-      var th = document.createElement('th');
-      if (col.label) th.textContent = col.label;
-      if (col.head) th.className = col.head;
-      headRow.appendChild(th);
+      headRow.appendChild(ce('th', col.head || '', col.label || ''));
     });
     thead.appendChild(headRow);
     table.appendChild(thead);
   }
 
   function appendOverviewDataRow(tbody, cols, firstColText, isTotal, values) {
-    var tr = document.createElement('tr');
-    if (isTotal) tr.className = 'dv-table-total-row';
+    var tr = ce('tr', isTotal ? 'dv-table-total-row' : '');
     cols.forEach(function (col) {
       if (col.type === 'year') {
-        var labelTd = document.createElement('td');
-        var label = document.createElement('span');
-        label.className = 'dv-vlabel';
-        label.textContent = firstColText;
-        labelTd.appendChild(label);
+        var labelTd = ce('td');
+        labelTd.appendChild(ce('span', 'dv-vlabel', firstColText));
         tr.appendChild(labelTd);
       } else if (col.type === 'single') {
-        var singleTd = document.createElement('td');
-        singleTd.textContent = fieldText(values, col.key);
-        if (isTotal) singleTd.className = col.head;
-        else if (col.ink) singleTd.className = col.ink;
+        var singleTd = ce('td', isTotal ? col.head : (col.ink || ''), fieldText(values, col.key));
         tr.appendChild(singleTd);
       } else if (col.type === 'pair') {
         var pairTd = makeOverviewPairCell(col, values);
@@ -527,16 +471,30 @@
   function ensureData() {
     if (dataState !== 'idle') return;
     dataState = 'loading';
+    paintImportStatus();
     fetch(REPORT_URL, { cache: 'no-cache' })
       .then(function (res) {
         if (!res.ok) throw new Error('HTTP ' + res.status);
         return res.arrayBuffer();
       })
       .then(function (buf) {
-        if (dataState === 'loading') applyExcelData(parseWorkbook(buf, REPORT_NAME));
+        // 让「读取中…」先画出来，再同步解析大文件，避免界面假死看不清状态
+        return new Promise(function (resolve, reject) {
+          setTimeout(function () {
+            try {
+              if (dataState === 'loading') applyExcelData(parseWorkbook(buf, REPORT_NAME));
+              resolve();
+            } catch (err) {
+              reject(err);
+            }
+          }, 0);
+        });
       })
       .catch(function () {
-        if (dataState === 'loading') dataState = 'failed';
+        if (dataState === 'loading') {
+          dataState = 'failed';
+          importInfo = null;
+        }
       })
       .then(function () {
         paintImportStatus();
@@ -594,8 +552,15 @@
     return null;
   }
 
-  // 有些表的 !ref 被格式撑到 100 万行，按实际有值的单元格收紧范围
+  // 有些表 !ref 被格式撑到百万行；仅在离谱时才扫全表收紧，否则直接用 !ref
   function sheetRows(ws) {
+    var ref = ws['!ref'];
+    if (ref) {
+      var range = XLSX.utils.decode_range(ref);
+      if (range.e.r < 100000 && range.e.c < 256) {
+        return XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null, blankrows: false });
+      }
+    }
     var maxR = 0;
     var maxC = 0;
     Object.keys(ws).forEach(function (addr) {
@@ -714,15 +679,10 @@
 
   function parseWorkbook(buf, fileName) {
     if (!window.XLSX) throw new Error('Excel 解析库没有加载');
-    var bytes = new Uint8Array(buf);
-    var names = XLSX.read(bytes, { type: 'array', bookSheets: true }).SheetNames.filter(function (n) {
-      var k = n.trim().toLowerCase();
-      return k === 'task' || k === 'f';
-    });
-    if (!names.length) throw new Error('文件里没有 Task 页和 F 页');
-    var wb = XLSX.read(bytes, { type: 'array', sheets: names });
+    var wb = XLSX.read(new Uint8Array(buf), { type: 'array' });
     var taskWs = findSheet(wb, 'Task');
     var fWs = findSheet(wb, 'F');
+    if (!taskWs && !fWs) throw new Error('文件里没有 Task 页和 F 页');
     return {
       fileName: fileName,
       task: taskWs ? parseTaskRows(sheetRows(taskWs)) : {},
@@ -731,21 +691,16 @@
   }
 
   function paintImportStatus() {
-    var el = document.getElementById('dvImportStatus');
-    if (!el) return;
-    el.classList.remove('is-msg', 'is-error');
-    if (!importInfo) {
-      var msg = '';
-      if (dataState === 'failed') msg = '读取 ' + REPORT_NAME + ' 失败';
-      else if (dataState === 'loading') msg = '正在读取 ' + REPORT_NAME + '…';
-      el.textContent = msg;
-      el.title = msg;
-      if (msg) el.classList.add('is-msg');
-      if (dataState === 'failed') el.classList.add('is-error');
+    if (importInfo) {
+      setImportBtnText(
+        importInfo.fileName,
+        importInfo.fileName + '\nTask：' + importInfo.months + ' 个月\nF：' + importInfo.orders + ' 单'
+      );
       return;
     }
-    el.textContent = importInfo.fileName;
-    el.title = importInfo.fileName + '\nTask：' + importInfo.months + ' 个月\nF：' + importInfo.orders + ' 单';
+    if (dataState === 'failed') setImportBtnText('加载失败');
+    else if (dataState === 'loading') setImportBtnText('读取中…');
+    else setImportBtnText('导入 Excel');
   }
 
   function bindImportUi() {
@@ -760,31 +715,32 @@
       var file = input.files && input.files[0];
       if (!file) return;
       btn.disabled = true;
-      btn.textContent = '读取中…';
+      setImportBtnText('读取中…');
       file.arrayBuffer()
         .then(function (buf) {
           applyExcelData(parseWorkbook(buf, file.name));
-          paintImportStatus();
           renderSelectedBlocks();
         })
-        .catch(function (err) {
-          var el = document.getElementById('dvImportStatus');
-          if (el) {
-            el.textContent = '导入失败：' + (err && err.message ? err.message : err);
-            el.title = el.textContent;
-            el.classList.add('is-msg', 'is-error');
-          }
+        .catch(function () {
+          dataState = 'failed';
+          importInfo = null;
         })
         .then(function () {
           btn.disabled = false;
-          btn.textContent = '导入 Excel';
+          paintImportStatus();
         });
     });
   }
 
+  function statusKind(status) {
+    var s = String(status || '');
+    if (s.indexOf('取消') >= 0) return 'cancel';
+    if (s.indexOf('作废') >= 0) return 'void';
+    return '';
+  }
+
   function detailStatusPass(o) {
-    var cancelled = String(o.status || '').indexOf('取消') >= 0;
-    return !!selectedFields.detail[cancelled ? '已取消' : '已作废'];
+    return !!selectedFields.detail[statusKind(o.status) === 'cancel' ? '已取消' : '已作废'];
   }
 
   function visibleDetailColumns() {
@@ -806,32 +762,25 @@
     });
   }
 
+  function makeStatLine(label, val) {
+    var line = ce('div', 'dv-stat-line');
+    line.appendChild(ce('span', 'dv-stat-k', label + ':'));
+    line.appendChild(ce('span', 'dv-stat-v', String(val)));
+    return line;
+  }
+
   function makeStatCol(topLabel, topVal, botLabel, botVal) {
-    var col = document.createElement('div');
-    col.className = 'dv-stat';
-    var top = document.createElement('div');
-    top.className = 'dv-stat-line';
-    var tk = document.createElement('span');
-    tk.className = 'dv-stat-k';
-    tk.textContent = topLabel + ':';
-    var tv = document.createElement('span');
-    tv.className = 'dv-stat-v';
-    tv.textContent = String(topVal);
-    top.appendChild(tk);
-    top.appendChild(tv);
-    var bot = document.createElement('div');
-    bot.className = 'dv-stat-line';
-    var bk = document.createElement('span');
-    bk.className = 'dv-stat-k';
-    bk.textContent = botLabel + ':';
-    var bv = document.createElement('span');
-    bv.className = 'dv-stat-v';
-    bv.textContent = String(botVal);
-    bot.appendChild(bk);
-    bot.appendChild(bv);
-    col.appendChild(top);
-    col.appendChild(bot);
+    var col = ce('div', 'dv-stat');
+    col.appendChild(makeStatLine(topLabel, topVal));
+    col.appendChild(makeStatLine(botLabel, botVal));
     return col;
+  }
+
+  function setDetailStatsVisible(on) {
+    var root = document.getElementById('dvDetailStats');
+    if (!root) return;
+    root.hidden = !on;
+    if (!on) root.innerHTML = '';
   }
 
   function paintDetailStats() {
@@ -847,36 +796,53 @@
       var total = Number(o.total) || 0;
       n++;
       amt += total;
-      var s = String(o.status || '');
-      if (s.indexOf('取消') >= 0) {
-        cn++;
-        ca += total;
-      } else if (s.indexOf('作废') >= 0) {
-        vn++;
-        va += total;
-      }
+      var kind = statusKind(o.status);
+      if (kind === 'cancel') { cn++; ca += total; }
+      else if (kind === 'void') { vn++; va += total; }
     });
+    root.hidden = false;
     root.innerHTML = '';
-    root.appendChild(makeStatCol('总数', n, '总金额', money(amt)));
+    root.appendChild(makeStatCol('总数', n, '总金额', amt.toFixed(2)));
     if (selectedFields.detail['已取消']) {
-      root.appendChild(makeStatCol('取消数', cn, '总取消', money(ca)));
+      root.appendChild(makeStatCol('取消数', cn, '总取消', ca.toFixed(2)));
     }
     if (selectedFields.detail['已作废']) {
-      root.appendChild(makeStatCol('作废数', vn, '总作废', money(va)));
+      root.appendChild(makeStatCol('作废数', vn, '总作废', va.toFixed(2)));
     }
+  }
+
+  function detailEmptyRow(cols, text, cls) {
+    var tr = ce('tr', cls || '');
+    var td = ce('td', 'dv-detail-empty', text);
+    td.colSpan = cols.length + 2;
+    tr.appendChild(td);
+    return tr;
+  }
+
+  function makeDetailFilterTh(col, labelText) {
+    var th = ce('th', 'dv-dh-' + col.id);
+    var wrap = ce('div', 'dv-th-filterwrap');
+    wrap.appendChild(ce('span', 'dv-th-label', labelText));
+    var fbtn = ce('button', 'dv-fhead-btn' + (detailValueFilters[col.id] !== null ? ' is-filtered' : ''), '▾');
+    fbtn.type = 'button';
+    fbtn.setAttribute('data-filter-col', col.id);
+    fbtn.setAttribute('aria-label', '筛选' + col.label);
+    fbtn.setAttribute('aria-expanded', 'false');
+    wrap.appendChild(fbtn);
+    th.appendChild(wrap);
+    return th;
   }
 
   function renderDetailTables(host) {
     var list = liveOrders();
     var activeYears = overviewYearsActive();
-    if (!activeYears.length || !list) return;
+    if (!activeYears.length || !list) {
+      setDetailStatsVisible(false);
+      return;
+    }
     var mobile = isMobile();
     var cols = visibleDetailColumns();
-
-    var stats = document.createElement('div');
-    stats.id = 'dvDetailStats';
-    stats.className = 'dv-detail-stats';
-    host.appendChild(stats);
+    var canDrop = !!(copySession && (copySession.phase === 'create' || copySession.phase === 'edit'));
     paintDetailStats();
 
     activeYears.forEach(function (year) {
@@ -890,118 +856,67 @@
         return String(list[a].time).localeCompare(String(list[b].time));
       });
 
-      var block = document.createElement('div');
-      block.className = 'dv-year-block';
-      var caption = document.createElement('div');
-      caption.className = 'dv-year-caption';
-      caption.textContent = String(year);
-      block.appendChild(caption);
+      var block = ce('div', 'dv-year-block');
+      block.appendChild(ce('div', 'dv-year-caption', String(year)));
+      var wrap = ce('div', 'dv-year-table-wrap');
+      var table = ce('table', 'dv-table dv-detail-table');
 
-      var wrap = document.createElement('div');
-      wrap.className = 'dv-year-table-wrap';
-      var table = document.createElement('table');
-      table.className = 'dv-table dv-detail-table';
-
-      var colgroup = document.createElement('colgroup');
+      var colgroup = ce('colgroup');
       ['seq', 'date'].concat(cols.map(function (col) { return col.id; })).forEach(function (id) {
-        var c = document.createElement('col');
-        c.className = 'dv-dc-' + id;
-        colgroup.appendChild(c);
+        colgroup.appendChild(ce('col', 'dv-dc-' + id));
       });
       table.appendChild(colgroup);
 
-      var thead = document.createElement('thead');
-      var headRow = document.createElement('tr');
-      var corner = document.createElement('th');
-      corner.textContent = yearShortLabel(year);
-      headRow.appendChild(corner);
-      var dateTh = document.createElement('th');
-      dateTh.className = 'dv-dh-date';
-      dateTh.textContent = '日期';
-      headRow.appendChild(dateTh);
+      var thead = ce('thead');
+      var headRow = ce('tr');
+      headRow.appendChild(ce('th', '', yearShortLabel(year)));
+      headRow.appendChild(ce('th', 'dv-dh-date', '日期'));
       cols.forEach(function (col) {
-        var th = document.createElement('th');
-        th.className = 'dv-dh-' + col.id;
         var labelText = mobile ? col.short : col.label;
         if (col.id === 'table' || col.id === 'server') {
-          var filterWrap = document.createElement('div');
-          filterWrap.className = 'dv-th-filterwrap';
-          var label = document.createElement('span');
-          label.className = 'dv-th-label';
-          label.textContent = labelText;
-          var fbtn = document.createElement('button');
-          fbtn.type = 'button';
-          fbtn.className = 'dv-fhead-btn' + (detailValueFilters[col.id] !== null ? ' is-filtered' : '');
-          fbtn.setAttribute('data-filter-col', col.id);
-          fbtn.setAttribute('aria-label', '筛选' + col.label);
-          fbtn.setAttribute('aria-expanded', 'false');
-          fbtn.textContent = '▾';
-          filterWrap.appendChild(label);
-          filterWrap.appendChild(fbtn);
-          th.appendChild(filterWrap);
+          headRow.appendChild(makeDetailFilterTh(col, labelText));
         } else {
-          th.textContent = labelText;
+          headRow.appendChild(ce('th', 'dv-dh-' + col.id, labelText));
         }
-        headRow.appendChild(th);
       });
       thead.appendChild(headRow);
       table.appendChild(thead);
 
-      var tbody = document.createElement('tbody');
-      if (!rows.length) {
-        var emptyTr = document.createElement('tr');
-        var emptyTd = document.createElement('td');
-        emptyTd.className = 'dv-detail-empty';
-        emptyTd.colSpan = cols.length + 2;
-        emptyTd.textContent = '无订单';
-        emptyTr.appendChild(emptyTd);
-        tbody.appendChild(emptyTr);
-      }
+      var tbody = ce('tbody');
+      if (!rows.length) tbody.appendChild(detailEmptyRow(cols, '无订单'));
       rows.forEach(function (i, idx) {
         var o = list[i];
-        var tr = document.createElement('tr');
+        var tr = ce('tr');
         tr.setAttribute('data-order', String(i));
         tr.setAttribute('data-table', String(o.table || ''));
         tr.setAttribute('data-server', String(o.server || ''));
-        var statusText = String(o.status || '');
-        if (statusText.indexOf('取消') >= 0) tr.classList.add('dv-row-cancel');
-        else if (statusText.indexOf('作废') >= 0) tr.classList.add('dv-row-void');
+        var kind = statusKind(o.status);
+        if (kind === 'cancel') tr.classList.add('dv-row-cancel');
+        else if (kind === 'void') tr.classList.add('dv-row-void');
         tr.tabIndex = 0;
         tr.setAttribute('aria-label', '查看 ' + dayOf(o.time) + ' 订单菜品详情');
-        var seqTd = document.createElement('td');
-        seqTd.className = 'dv-detail-seq';
-        if (copySession && (copySession.phase === 'create' || copySession.phase === 'edit')) {
-          var drop = document.createElement('button');
+        var seqTd = ce('td', 'dv-detail-seq');
+        if (canDrop) {
+          var drop = ce('button', 'dv-copy-drop', '−');
           drop.type = 'button';
-          drop.className = 'dv-copy-drop';
           drop.setAttribute('data-drop-order', String(i));
           drop.setAttribute('aria-label', '筛掉此订单');
-          drop.textContent = '−';
           seqTd.appendChild(drop);
         } else {
           seqTd.textContent = String(idx + 1);
         }
         tr.appendChild(seqTd);
-        var dateTd = document.createElement('td');
-        dateTd.textContent = dayOf(o.time);
-        tr.appendChild(dateTd);
+        tr.appendChild(ce('td', '', dayOf(o.time)));
         cols.forEach(function (col) {
-          var td = document.createElement('td');
-          td.textContent = mobile && col.cellShort ? col.cellShort(o) : col.cell(o);
+          var td = ce('td', '', mobile && col.cellShort ? col.cellShort(o) : col.cell(o));
           if (col.id === 'server') td.title = col.cell(o);
           tr.appendChild(td);
         });
         tbody.appendChild(tr);
       });
       if (rows.length) {
-        var noneTr = document.createElement('tr');
-        noneTr.className = 'dv-detail-nomatch';
+        var noneTr = detailEmptyRow(cols, '无匹配订单', 'dv-detail-nomatch');
         noneTr.hidden = true;
-        var noneTd = document.createElement('td');
-        noneTd.className = 'dv-detail-empty';
-        noneTd.colSpan = cols.length + 2;
-        noneTd.textContent = '无匹配订单';
-        noneTr.appendChild(noneTd);
         tbody.appendChild(noneTr);
       }
       table.appendChild(tbody);
@@ -1101,44 +1016,27 @@
     pop.innerHTML = '';
     pop.setAttribute('data-col', colId);
 
-    var head = document.createElement('div');
-    head.className = 'dv-filter-pop-head';
-    var title = document.createElement('strong');
-    title.textContent = colId === 'table' ? '桌号' : '服务员';
-    var allBtn = document.createElement('button');
+    var head = ce('div', 'dv-filter-pop-head');
+    head.appendChild(ce('strong', '', colId === 'table' ? '桌号' : '服务员'));
+    var allBtn = ce('button', 'dv-filter-pop-all', allOn ? '全部取消' : '全选');
     allBtn.type = 'button';
-    allBtn.className = 'dv-filter-pop-all';
-    allBtn.textContent = allOn ? '全部取消' : '全选';
     allBtn.addEventListener('click', function (e) {
       e.stopPropagation();
       detailValueFilters[colId] = allOn ? [] : null;
       renderDetailFilterPop(colId);
       refreshDetailValueFilters();
     });
-    head.appendChild(title);
     head.appendChild(allBtn);
     pop.appendChild(head);
 
-    var list = document.createElement('div');
-    list.className = 'dv-filter-pop-list';
-    if (!values.length) {
-      var none = document.createElement('div');
-      none.className = 'dv-filter-pop-empty';
-      none.textContent = '暂无数据';
-      list.appendChild(none);
-    }
+    var list = ce('div', 'dv-filter-pop-list');
+    if (!values.length) list.appendChild(ce('div', 'dv-filter-pop-empty', '暂无数据'));
     values.forEach(function (v) {
       var checked = allOn || (sel && sel.indexOf(v) >= 0);
-      var item = document.createElement('button');
+      var item = ce('button', 'dv-filter-pop-item' + (checked ? ' active' : ''));
       item.type = 'button';
-      item.className = 'dv-filter-pop-item' + (checked ? ' active' : '');
-      var box = document.createElement('span');
-      box.className = 'dv-filter-pop-box';
-      var text = document.createElement('span');
-      text.className = 'dv-filter-pop-text';
-      text.textContent = v === '' ? '(空)' : v;
-      item.appendChild(box);
-      item.appendChild(text);
+      item.appendChild(ce('span', 'dv-filter-pop-box'));
+      item.appendChild(ce('span', 'dv-filter-pop-text', v === '' ? '(空)' : v));
       item.addEventListener('click', function (e) {
         e.stopPropagation();
         var cur = detailValueFilters[colId];
@@ -1195,152 +1093,95 @@
     window.addEventListener('resize', closeDetailFilterPop);
   }
 
-  function orderOverlay() {
-    return document.getElementById('dvOrderOverlay');
-  }
-
-  function isOrderOpen() {
-    var el = orderOverlay();
-    return !!(el && el.classList.contains('active'));
-  }
-
-  function closeOrder() {
-    var el = orderOverlay();
-    if (!el) return;
-    el.classList.remove('active');
-    el.setAttribute('aria-hidden', 'true');
-  }
-
   function orderField(cls, label, value) {
-    var cell = document.createElement('div');
-    cell.className = cls;
-    var k = document.createElement('span');
-    k.className = 'dv-order-info-k';
-    k.textContent = label;
-    var v = document.createElement('span');
-    v.className = 'dv-order-info-v';
-    v.textContent = value === null || value === undefined || value === '' ? '—' : String(value);
-    cell.appendChild(k);
-    cell.appendChild(v);
+    var cell = ce('div', cls);
+    cell.appendChild(ce('span', 'dv-order-info-k', label));
+    cell.appendChild(ce('span', 'dv-order-info-v',
+      value === null || value === undefined || value === '' ? '—' : String(value)));
     return cell;
   }
 
   function orderStatusTone(status) {
-    var s = String(status || '');
-    if (s.indexOf('作废') >= 0) return ' dv-order-status--void';
-    if (s.indexOf('取消') >= 0) return ' dv-order-status--cancel';
+    var kind = statusKind(status);
+    if (kind === 'void') return ' dv-order-status--void';
+    if (kind === 'cancel') return ' dv-order-status--cancel';
     return '';
   }
 
   function orderSumRow(label, value, cls) {
-    var row = document.createElement('div');
-    row.className = 'dv-order-sum-row' + (cls ? ' ' + cls : '');
-    var k = document.createElement('span');
-    k.textContent = label;
-    var v = document.createElement('span');
-    v.textContent = value;
-    row.appendChild(k);
-    row.appendChild(v);
+    var row = ce('div', 'dv-order-sum-row' + (cls ? ' ' + cls : ''));
+    row.appendChild(ce('span', '', label));
+    row.appendChild(ce('span', '', value));
     return row;
   }
 
   function openOrder(o) {
-    var el = orderOverlay();
     var body = document.getElementById('dvOrderBody');
-    if (!el || !body || !o) return;
+    if (!document.getElementById('dvOrderOverlay') || !body || !o) return;
     closeFilter();
     closeRange();
     body.innerHTML = '';
 
-    var head = document.createElement('div');
-    head.className = 'dv-order-head';
-
-    var headline = document.createElement('div');
-    headline.className = 'dv-order-headline';
-    var noLabel = document.createElement('span');
-    noLabel.className = 'dv-order-no-k';
-    noLabel.textContent = '订单号';
-    var noVal = document.createElement('span');
-    noVal.className = 'dv-order-no-v';
-    noVal.textContent = o.code || '-';
-    headline.appendChild(noLabel);
-    headline.appendChild(noVal);
+    var head = ce('div', 'dv-order-head');
+    var headline = ce('div', 'dv-order-headline');
+    headline.appendChild(ce('span', 'dv-order-no-k', '订单号'));
+    headline.appendChild(ce('span', 'dv-order-no-v', o.code || '-'));
     if (o.status) {
-      var badge = document.createElement('span');
-      badge.className = 'dv-order-status' + orderStatusTone(o.status);
-      badge.textContent = o.status;
-      headline.appendChild(badge);
+      headline.appendChild(ce('span', 'dv-order-status' + orderStatusTone(o.status), o.status));
     }
     head.appendChild(headline);
 
-    var times = document.createElement('div');
-    times.className = 'dv-order-times';
     var shortLabel = isMobile();
+    var times = ce('div', 'dv-order-times');
     times.appendChild(orderField('dv-order-field', shortLabel ? '下单:' : '下单时间:', o.time));
     times.appendChild(orderField('dv-order-field', shortLabel ? '关单:' : '关单时间:', o.close));
     head.appendChild(times);
 
-    var metas = document.createElement('div');
-    metas.className = 'dv-order-metas';
-    metas.appendChild(orderField('dv-order-info-cell', '订单来源', o.src));
-    metas.appendChild(orderField('dv-order-info-cell', '服务类型', o.svc));
-    metas.appendChild(orderField('dv-order-info-cell', '小票号', o.ticket));
-    metas.appendChild(orderField('dv-order-info-cell', '服务员', o.server));
+    var metas = ce('div', 'dv-order-metas');
+    [
+      ['订单来源', o.src], ['服务类型', o.svc],
+      ['小票号', o.ticket], ['服务员', o.server]
+    ].forEach(function (pair) {
+      metas.appendChild(orderField('dv-order-info-cell', pair[0], pair[1]));
+    });
     head.appendChild(metas);
-
     body.appendChild(head);
 
-    var main = document.createElement('div');
-    main.className = 'dv-order-main';
-
-    var dishHead = document.createElement('div');
-    dishHead.className = 'dv-order-section';
-    dishHead.textContent = '菜品明细';
-    var qty = document.createElement('span');
-    qty.className = 'dv-order-qty';
-    qty.textContent = '数量: ';
-    var qtyVal = document.createElement('b');
-    qtyVal.textContent = String(o.n || 0);
-    qty.appendChild(qtyVal);
+    var main = ce('div', 'dv-order-main');
+    var dishHead = ce('div', 'dv-order-section', '菜品明细');
+    var qty = ce('span', 'dv-order-qty', '数量: ');
+    qty.appendChild(ce('b', '', String(o.n || 0)));
     dishHead.appendChild(qty);
     main.appendChild(dishHead);
 
-    var dishes = document.createElement('div');
-    dishes.className = 'dv-order-dishes';
+    var dishes = ce('div', 'dv-order-dishes');
     var list = Array.isArray(o.dishes) ? o.dishes : [];
     if (!list.length) {
-      var none = document.createElement('div');
-      none.className = 'dv-order-dish dv-order-dish--empty';
-      none.textContent = '无菜品';
-      dishes.appendChild(none);
+      dishes.appendChild(ce('div', 'dv-order-dish dv-order-dish--empty', '无菜品'));
     }
     list.forEach(function (d) {
-      var line = document.createElement('div');
-      line.className = 'dv-order-dish' + (d.mod ? ' dv-order-dish--mod' : '');
-      var nm = document.createElement('span');
-      nm.className = 'dv-order-dish-name';
-      nm.textContent = (d.mod ? '↳ ' : '') + (d.qty === '' ? '' : d.qty + ' × ') + d.name;
-      var pr = document.createElement('span');
-      pr.className = 'dv-order-dish-price';
-      pr.textContent = d.price === null || d.price === undefined ? '' : money(d.price);
-      line.appendChild(nm);
-      line.appendChild(pr);
+      var line = ce('div', 'dv-order-dish' + (d.mod ? ' dv-order-dish--mod' : ''));
+      line.appendChild(ce('span', 'dv-order-dish-name',
+        (d.mod ? '↳ ' : '') + (d.qty === '' ? '' : d.qty + ' × ') + d.name));
+      line.appendChild(ce('span', 'dv-order-dish-price',
+        d.price === null || d.price === undefined ? '' : money(d.price)));
       dishes.appendChild(line);
     });
     main.appendChild(dishes);
     body.appendChild(main);
 
-    var sum = document.createElement('div');
-    sum.className = 'dv-order-sum';
+    var sum = ce('div', 'dv-order-sum');
     var disc = Number(o.disc) || 0;
-    sum.appendChild(orderSumRow('菜品', money(o.food)));
-    sum.appendChild(orderSumRow('折扣', disc > 0 ? '-' + money(disc) : money(0)));
-    sum.appendChild(orderSumRow('税', money(o.tax)));
-    sum.appendChild(orderSumRow('总金额', money(o.total), 'dv-order-sum-total'));
+    [
+      ['菜品', money(o.food)],
+      ['折扣', disc > 0 ? '-' + money(disc) : money(0)],
+      ['税', money(o.tax)],
+      ['总金额', money(o.total), 'dv-order-sum-total']
+    ].forEach(function (row) {
+      sum.appendChild(orderSumRow(row[0], row[1], row[2]));
+    });
     body.appendChild(sum);
-
-    el.classList.add('active');
-    el.setAttribute('aria-hidden', 'false');
+    setLayer('dvOrderOverlay', true);
   }
 
   function dropCopyOrder(index) {
@@ -1350,9 +1191,14 @@
     renderSelectedBlocks();
   }
 
+  function orderFromRow(tr) {
+    var list = liveOrders();
+    if (!tr || !list) return null;
+    return list[Number(tr.getAttribute('data-order'))] || null;
+  }
+
   function bindOrderUi() {
     var host = document.getElementById('dataViewContent');
-    var overlay = orderOverlay();
     var closeBtn = document.getElementById('dvOrderClose');
     if (host) {
       host.addEventListener('click', function (e) {
@@ -1363,26 +1209,19 @@
           dropCopyOrder(Number(drop.getAttribute('data-drop-order')));
           return;
         }
-        var tr = e.target.closest('tr[data-order]');
-        var list = liveOrders();
-        if (!tr || !list) return;
-        openOrder(list[Number(tr.getAttribute('data-order'))]);
+        var o = orderFromRow(e.target.closest('tr[data-order]'));
+        if (o) openOrder(o);
       });
       host.addEventListener('keydown', function (e) {
         if (e.key !== 'Enter' && e.key !== ' ') return;
         if (e.target.closest && e.target.closest('.dv-copy-drop')) return;
-        var tr = e.target.closest('tr[data-order]');
-        var list = liveOrders();
-        if (!tr || !list) return;
+        var o = orderFromRow(e.target.closest('tr[data-order]'));
+        if (!o) return;
         e.preventDefault();
-        openOrder(list[Number(tr.getAttribute('data-order'))]);
+        openOrder(o);
       });
     }
-    if (overlay) {
-      overlay.addEventListener('click', function (e) {
-        if (e.target === overlay) closeOrder();
-      });
-    }
+    bindBackdropClose('dvOrderOverlay', closeOrder);
     if (closeBtn) closeBtn.addEventListener('click', closeOrder);
   }
 
@@ -1392,6 +1231,7 @@
     if (!host) return;
     host.innerHTML = '';
     if (dataState !== 'ready' && overviewYearsActive().length) {
+      setDetailStatsVisible(false);
       ensureData();
       paintImportStatus();
       return;
@@ -1400,6 +1240,7 @@
       renderDetailTables(host);
       return;
     }
+    setDetailStatsVisible(false);
     var cols = visibleOverviewColumns();
     var activeYears = overviewYearsActive();
     if (!activeYears.length) return;
@@ -1417,18 +1258,12 @@
   }
 
   function appendOverviewBlock(host, cols, captionText, labels, records) {
-    var block = document.createElement('div');
-    block.className = 'dv-year-block';
-    var caption = document.createElement('div');
-    caption.className = 'dv-year-caption';
-    caption.textContent = captionText;
-    block.appendChild(caption);
-    var wrap = document.createElement('div');
-    wrap.className = 'dv-year-table-wrap';
-    var table = document.createElement('table');
-    table.className = 'dv-table dv-overview-table';
+    var block = ce('div', 'dv-year-block');
+    block.appendChild(ce('div', 'dv-year-caption', captionText));
+    var wrap = ce('div', 'dv-year-table-wrap');
+    var table = ce('table', 'dv-table dv-overview-table');
     appendOverviewThead(table, cols);
-    var tbody = document.createElement('tbody');
+    var tbody = ce('tbody');
     labels.forEach(function (label, i) {
       appendOverviewDataRow(tbody, cols, label, false, records[i]);
     });
@@ -1456,10 +1291,8 @@
   }
 
   function makeFieldBtn(mode, name) {
-    var btn = document.createElement('button');
+    var btn = ce('button', 'dv-field-btn' + (selectedFields[mode][name] ? ' active' : ''), name);
     btn.type = 'button';
-    btn.className = 'dv-field-btn' + (selectedFields[mode][name] ? ' active' : '');
-    btn.textContent = name;
     btn.setAttribute('data-field', name);
     btn.addEventListener('click', function () {
       selectedFields[mode][name] = !selectedFields[mode][name];
@@ -1474,71 +1307,55 @@
     var mode = viewMode;
     root.innerHTML = '';
 
-    var allBtn = document.createElement('button');
+    var allBtn = ce('button', 'dv-all-btn' + (isAllFieldsOn(mode) ? ' active' : ''), '全部');
     allBtn.type = 'button';
-    allBtn.className = 'dv-all-btn' + (isAllFieldsOn(mode) ? ' active' : '');
-    allBtn.textContent = '全部';
     allBtn.addEventListener('click', function () {
       setAllFields(mode, !isAllFieldsOn(mode));
       onFieldsChanged();
     });
 
-    var topRow = document.createElement('div');
-    topRow.className = 'dv-filter-top-row';
+    var topRow = ce('div', 'dv-filter-top-row');
     topRow.appendChild(allBtn);
     root.appendChild(topRow);
 
     if (mode === 'overview') {
       var groups = overviewFieldGroups();
-      groups[4].forEach(function (name) {
-        topRow.appendChild(makeFieldBtn(mode, name));
-      });
+      groups[4].forEach(function (name) { topRow.appendChild(makeFieldBtn(mode, name)); });
       for (var p = 0; p < 2; p++) {
-        var pairRow = document.createElement('div');
-        pairRow.className = 'dv-filter-pair-row';
+        var pairRow = ce('div', 'dv-filter-pair-row');
         [groups[p * 2], groups[p * 2 + 1]].forEach(function (keys) {
-          var box = document.createElement('div');
-          box.className = 'dv-field-group';
-          keys.forEach(function (name) {
-            box.appendChild(makeFieldBtn(mode, name));
-          });
+          var box = ce('div', 'dv-field-group');
+          keys.forEach(function (name) { box.appendChild(makeFieldBtn(mode, name)); });
           pairRow.appendChild(box);
         });
         root.appendChild(pairRow);
       }
-      root.appendChild(buildCopyRow());
     } else {
       topRow.appendChild(makeFieldBtn(mode, '已取消'));
       topRow.appendChild(makeFieldBtn(mode, '已作废'));
-      var mainGrid = document.createElement('div');
-      mainGrid.className = 'dv-filter-detail-primary';
+      var mainGrid = ce('div', 'dv-filter-detail-primary');
       ['下单时间', '关单时间', '总金额', '桌号', '服务员', '数量'].forEach(function (name) {
         mainGrid.appendChild(makeFieldBtn(mode, name));
       });
       root.appendChild(mainGrid);
-      root.appendChild(buildCopyRow());
     }
+    root.appendChild(buildCopyRow());
     paintFilterCount();
   }
 
   function buildCopyRow() {
-    var row = document.createElement('div');
-    row.className = 'dv-copy-row';
+    var row = ce('div', 'dv-copy-row');
     if (copySession) return row;
-    var neu = document.createElement('button');
+    var neu = ce('button', 'dv-copy-new', '自定义');
     neu.type = 'button';
-    neu.className = 'dv-copy-new';
-    neu.textContent = '自定义';
     neu.addEventListener('click', function (e) {
       e.stopPropagation();
       openCopyNameDialog();
     });
     row.appendChild(neu);
     copies.forEach(function (c) {
-      var chip = document.createElement('button');
+      var chip = ce('button', 'dv-copy-chip', c.name);
       chip.type = 'button';
-      chip.className = 'dv-copy-chip';
-      chip.textContent = c.name;
       chip.title = c.name;
       chip.addEventListener('click', function (e) {
         e.stopPropagation();
@@ -1550,14 +1367,36 @@
   }
 
   function makeActionBtn(label, action, extraClass) {
-    var btn = document.createElement('button');
+    var btn = ce('button', 'dv-mode-btn' + (extraClass ? ' ' + extraClass : ''));
     btn.type = 'button';
-    btn.className = 'dv-mode-btn' + (extraClass ? ' ' + extraClass : '');
     btn.setAttribute('data-action', action);
-    var strong = document.createElement('strong');
-    strong.textContent = label;
-    btn.appendChild(strong);
+    btn.appendChild(ce('strong', '', label));
     return btn;
+  }
+
+  function appendFilterRange(root) {
+    var filterBtn = makeActionBtn('内容筛选', 'filter');
+    filterBtn.id = 'dvFilterBtn';
+    var count = document.createElement('span');
+    count.className = 'dv-filter-count';
+    count.id = 'dvFilterCount';
+    count.setAttribute('aria-label', '已选数量');
+    count.textContent = '0';
+    filterBtn.appendChild(count);
+    root.appendChild(filterBtn);
+    var br = document.createElement('span');
+    br.className = 'dv-row-break';
+    root.appendChild(br);
+    var rangeBtn = makeActionBtn('选择时间范围', 'range');
+    rangeBtn.id = 'dvRangeBtn';
+    root.appendChild(rangeBtn);
+    var summary = document.createElement('div');
+    summary.className = 'dv-range-summary';
+    summary.id = 'dvRangeSummary';
+    summary.setAttribute('aria-label', '已选时间');
+    root.appendChild(summary);
+    paintFilterCount();
+    paintRangeSummary();
   }
 
   function paintActionBar() {
@@ -1574,28 +1413,7 @@
       if (viewMode === 'detail') detailBtn.classList.add('active');
       root.appendChild(overviewBtn);
       root.appendChild(detailBtn);
-      var filterBtn = makeActionBtn('内容筛选', 'filter');
-      filterBtn.id = 'dvFilterBtn';
-      var count = document.createElement('span');
-      count.className = 'dv-filter-count';
-      count.id = 'dvFilterCount';
-      count.setAttribute('aria-label', '已选数量');
-      count.textContent = '0';
-      filterBtn.appendChild(count);
-      root.appendChild(filterBtn);
-      var br = document.createElement('span');
-      br.className = 'dv-row-break';
-      root.appendChild(br);
-      var rangeBtn = makeActionBtn('选择时间范围', 'range');
-      rangeBtn.id = 'dvRangeBtn';
-      root.appendChild(rangeBtn);
-      var summary = document.createElement('div');
-      summary.className = 'dv-range-summary';
-      summary.id = 'dvRangeSummary';
-      summary.setAttribute('aria-label', '已选时间');
-      root.appendChild(summary);
-      paintFilterCount();
-      paintRangeSummary();
+      appendFilterRange(root);
       return;
     }
 
@@ -1608,28 +1426,7 @@
 
     root.appendChild(makeActionBtn('取消', 'copy-cancel'));
     root.appendChild(makeActionBtn('保存', 'copy-save'));
-    var filterBtn2 = makeActionBtn('内容筛选', 'filter');
-    filterBtn2.id = 'dvFilterBtn';
-    var count2 = document.createElement('span');
-    count2.className = 'dv-filter-count';
-    count2.id = 'dvFilterCount';
-    count2.setAttribute('aria-label', '已选数量');
-    count2.textContent = '0';
-    filterBtn2.appendChild(count2);
-    root.appendChild(filterBtn2);
-    var br2 = document.createElement('span');
-    br2.className = 'dv-row-break';
-    root.appendChild(br2);
-    var rangeBtn2 = makeActionBtn('选择时间范围', 'range');
-    rangeBtn2.id = 'dvRangeBtn';
-    root.appendChild(rangeBtn2);
-    var summary2 = document.createElement('div');
-    summary2.className = 'dv-range-summary';
-    summary2.id = 'dvRangeSummary';
-    summary2.setAttribute('aria-label', '已选时间');
-    root.appendChild(summary2);
-    paintFilterCount();
-    paintRangeSummary();
+    appendFilterRange(root);
   }
 
   function setViewMode(mode) {
@@ -1651,50 +1448,50 @@
 
   function openCopyNameDialog() {
     if (dataState !== 'ready' || !ordersData || !ordersData.length) {
-      var tip = document.getElementById('dvImportStatus');
-      if (tip) {
-        tip.textContent = '请先导入或等待数据就绪';
-        tip.title = tip.textContent;
-        tip.classList.add('is-msg', 'is-error');
-      }
+      setImportMsg('请先导入或等待数据就绪');
       return;
     }
     closeFilter();
     closeRange();
-    var layer = document.getElementById('dvCopyNameLayer');
     var input = document.getElementById('dvCopyNameInput');
-    if (!layer || !input) return;
+    if (!document.getElementById('dvCopyNameLayer') || !input) return;
     input.value = '';
-    layer.classList.add('active');
-    layer.setAttribute('aria-hidden', 'false');
+    setLayer('dvCopyNameLayer', true);
     setTimeout(function () { input.focus(); }, 0);
   }
 
-  function closeCopyNameDialog() {
-    var layer = document.getElementById('dvCopyNameLayer');
-    if (!layer) return;
-    layer.classList.remove('active');
-    layer.setAttribute('aria-hidden', 'true');
+  function closeCopyNameDialog() { setLayer('dvCopyNameLayer', false); }
+
+  function resetDetailFilters() {
+    DETAIL_FIELDS.forEach(function (n) { selectedFields.detail[n] = true; });
+    detailValueFilters.table = null;
+    detailValueFilters.server = null;
+  }
+
+  function paintCopyWorkspace() {
+    paintActionBar();
+    buildControls();
+    paint();
+  }
+
+  function applyCopySession(session) {
+    copySession = session;
+    viewMode = 'detail';
+    resetDetailFilters();
+    selectMonthsFromOrders(session.orders);
+    setPanelTitle(session.name);
+    setImportVisible(false);
+    paintCopyWorkspace();
   }
 
   function startNewCopy(name) {
     stashMainState();
-    copySession = {
+    applyCopySession({
       id: null,
       name: name,
       orders: cloneOrders(ordersData),
       phase: 'create'
-    };
-    viewMode = 'detail';
-    DETAIL_FIELDS.forEach(function (n) { selectedFields.detail[n] = true; });
-    detailValueFilters.table = null;
-    detailValueFilters.server = null;
-    selectMonthsFromOrders(copySession.orders);
-    setPanelTitle(name);
-    setImportVisible(false);
-    paintActionBar();
-    buildControls();
-    paint();
+    });
   }
 
   function openSavedCopy(id) {
@@ -1704,22 +1501,12 @@
     closeRange();
     closeOrder();
     stashMainState();
-    copySession = {
+    applyCopySession({
       id: saved.id,
       name: saved.name,
       orders: cloneOrders(saved.orders),
       phase: 'view'
-    };
-    viewMode = 'detail';
-    DETAIL_FIELDS.forEach(function (n) { selectedFields.detail[n] = true; });
-    detailValueFilters.table = null;
-    detailValueFilters.server = null;
-    selectMonthsFromOrders(copySession.orders);
-    setPanelTitle(saved.name);
-    setImportVisible(false);
-    paintActionBar();
-    buildControls();
-    paint();
+    });
   }
 
   function exitCopyToMain() {
@@ -1743,9 +1530,7 @@
         selectMonthsFromOrders(copySession.orders);
         detailValueFilters.table = null;
         detailValueFilters.server = null;
-        paintActionBar();
-        buildControls();
-        paint();
+        paintCopyWorkspace();
         return;
       }
     }
@@ -1776,9 +1561,7 @@
     selectMonthsFromOrders(copySession.orders);
     detailValueFilters.table = null;
     detailValueFilters.server = null;
-    paintActionBar();
-    buildControls();
-    paint();
+    paintCopyWorkspace();
   }
 
   function enterCopyEdit() {
@@ -1790,20 +1573,12 @@
 
   function openCopyDeleteDialog() {
     if (!copySession || !copySession.id) return;
-    var layer = document.getElementById('dvCopyDeleteLayer');
     var text = document.getElementById('dvCopyDeleteText');
     if (text) text.textContent = '是否删除「' + copySession.name + '」？';
-    if (!layer) return;
-    layer.classList.add('active');
-    layer.setAttribute('aria-hidden', 'false');
+    setLayer('dvCopyDeleteLayer', true);
   }
 
-  function closeCopyDeleteDialog() {
-    var layer = document.getElementById('dvCopyDeleteLayer');
-    if (!layer) return;
-    layer.classList.remove('active');
-    layer.setAttribute('aria-hidden', 'true');
-  }
+  function closeCopyDeleteDialog() { setLayer('dvCopyDeleteLayer', false); }
 
   function confirmDeleteCopy() {
     if (!copySession || !copySession.id) return;
@@ -1840,7 +1615,6 @@
     var nameOk = document.getElementById('dvCopyNameOk');
     var nameCancel = document.getElementById('dvCopyNameCancel');
     var nameInput = document.getElementById('dvCopyNameInput');
-    var nameLayer = document.getElementById('dvCopyNameLayer');
     if (nameOk) {
       nameOk.addEventListener('click', function () {
         var name = nameInput ? String(nameInput.value) : '';
@@ -1850,11 +1624,7 @@
       });
     }
     if (nameCancel) nameCancel.addEventListener('click', closeCopyNameDialog);
-    if (nameLayer) {
-      nameLayer.addEventListener('click', function (e) {
-        if (e.target === nameLayer) closeCopyNameDialog();
-      });
-    }
+    bindBackdropClose('dvCopyNameLayer', closeCopyNameDialog);
     if (nameInput) {
       nameInput.addEventListener('keydown', function (e) {
         if (e.key === 'Enter') {
@@ -1866,14 +1636,9 @@
 
     var delOk = document.getElementById('dvCopyDeleteOk');
     var delCancel = document.getElementById('dvCopyDeleteCancel');
-    var delLayer = document.getElementById('dvCopyDeleteLayer');
     if (delOk) delOk.addEventListener('click', confirmDeleteCopy);
     if (delCancel) delCancel.addEventListener('click', closeCopyDeleteDialog);
-    if (delLayer) {
-      delLayer.addEventListener('click', function (e) {
-        if (e.target === delLayer) closeCopyDeleteDialog();
-      });
-    }
+    bindBackdropClose('dvCopyDeleteLayer', closeCopyDeleteDialog);
   }
 
   function buildOptionControls() {
@@ -1886,27 +1651,19 @@
     if (!root) return;
     root.innerHTML = '';
     YEARS.forEach(function (year) {
-      var row = document.createElement('div');
-      row.className = 'dv-year-row';
+      var row = ce('div', 'dv-year-row');
       row.setAttribute('data-year', String(year));
-
-      var yearBtn = document.createElement('button');
+      var yearBtn = ce('button', 'dv-year-btn', String(year));
       yearBtn.type = 'button';
-      yearBtn.className = 'dv-year-btn';
-      yearBtn.textContent = String(year);
       yearBtn.addEventListener('click', function () {
         setAllMonths(year, !isAllOn(year));
         onMonthsChanged();
       });
-
-      var wrap = document.createElement('div');
-      wrap.className = 'dv-month-wrap';
+      var wrap = ce('div', 'dv-month-wrap');
       for (var month = 1; month <= 12; month++) {
-        var btn = document.createElement('button');
+        var btn = ce('button', 'dv-month-btn', String(month));
         btn.type = 'button';
-        btn.className = 'dv-month-btn';
         btn.setAttribute('data-month', String(month));
-        btn.textContent = String(month);
         if (monthsOf(year).indexOf(month) < 0) {
           btn.disabled = true;
         } else {
@@ -1919,38 +1676,28 @@
         }
         wrap.appendChild(btn);
       }
-
       row.appendChild(yearBtn);
       row.appendChild(wrap);
       root.appendChild(row);
     });
   }
 
-  function bindFilterUi() {
-    var overlay = filterOverlay();
-    if (overlay) {
-      overlay.addEventListener('click', function (e) {
-        if (e.target === overlay) closeFilter();
-      });
-    }
+  function bindBackdropClose(id, closeFn) {
+    var overlay = document.getElementById(id);
+    if (!overlay) return;
+    overlay.addEventListener('click', function (e) {
+      if (e.target === overlay) closeFn();
+    });
   }
 
-  function bindRangeUi() {
-    var overlay = rangeOverlay();
-    if (overlay) {
-      overlay.addEventListener('click', function (e) {
-        if (e.target === overlay) closeRange();
-      });
-    }
+  function bindLayerUi() {
+    bindBackdropClose('dvFilterOverlay', closeFilter);
+    bindBackdropClose('dvRangeOverlay', closeRange);
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
-      var nameLayer = document.getElementById('dvCopyNameLayer');
-      var delLayer = document.getElementById('dvCopyDeleteLayer');
-      if (nameLayer && nameLayer.classList.contains('active')) {
-        closeCopyNameDialog();
-      } else if (delLayer && delLayer.classList.contains('active')) {
-        closeCopyDeleteDialog();
-      } else if (isOrderOpen()) closeOrder();
+      if (isLayerOpen('dvCopyNameLayer')) closeCopyNameDialog();
+      else if (isLayerOpen('dvCopyDeleteLayer')) closeCopyDeleteDialog();
+      else if (isOrderOpen()) closeOrder();
       else if (isFilterOpen()) closeFilter();
       else if (isRangeOpen()) closeRange();
       else return;
@@ -1974,8 +1721,7 @@
   loadState();
   buildOptionControls();
   buildControls();
-  bindRangeUi();
-  bindFilterUi();
+  bindLayerUi();
   bindCopyUi();
   bindOrderUi();
   bindDetailFilterUi();
