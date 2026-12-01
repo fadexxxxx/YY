@@ -19,7 +19,7 @@
 
 
     <link rel="stylesheet" href="static/css.css">
-    <link rel="stylesheet" href="static/11.css?v=20261130">
+    <link rel="stylesheet" href="static/1.css">
 
 </head>
 
@@ -1274,12 +1274,11 @@
         <!-- 数据查看 -->
         <div class="modal-layer" id="dataViewLayer" aria-hidden="true">
             <section class="panel data-view-panel" role="dialog" aria-modal="true" aria-label="Data view">
-                <div class="panel-header data-view-head">
+                <div class="panel-header">
                     <button class="red-dot" type="button" data-close="dataViewLayer" aria-label="Back"></button>
                     <h2 class="panel-title">数据查看</h2>
-                    <div class="dv-import">
-                        <span class="dv-import-status" id="dvImportStatus"></span>
-                        <button type="button" class="dv-import-btn" id="dvImportBtn">导入 Excel</button>
+                    <div class="actions import-header-actions">
+                        <button type="button" id="dvImportBtn">导入 Excel</button>
                         <input type="file" id="dvImportInput" accept=".xlsx,.xlsm,.xls" hidden>
                     </div>
                 </div>
@@ -1293,6 +1292,7 @@
                     <div class="dv-range-summary" id="dvRangeSummary" aria-label="已选时间"></div>
                 </div>
 
+                <div id="dvDetailStats" class="dv-detail-stats" hidden></div>
                 <div id="dataViewContent" class="data-view-content"></div>
                 <div class="dv-range-overlay" id="dvRangeOverlay" aria-hidden="true">
                     <div class="dv-range-box" role="dialog" aria-label="选择时间范围">
@@ -1334,8 +1334,8 @@
 
     
     <script src="static/js.js"> </script>
-    <script src="static/xlsx.full.min.js?v=0.20.3"></script>
-    <script src="static/2.js?v=20261130"></script>
+    <script src="static/xlsx.full.min.js"></script>
+    <script src="static/2.js"></script>
 
 
 
