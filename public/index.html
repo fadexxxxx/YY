@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 
 <head>
@@ -19,6 +19,7 @@
 
 
     <link rel="stylesheet" href="static/css.css">
+    <link rel="stylesheet" href="static/11.css?v=20261130">
 
 </head>
 
@@ -64,7 +65,7 @@
             <div class="panel-header inline-month-header">
                 <button class="red-dot" type="button" id="overviewCloseBtn" aria-label="Back to verify">
                 </button>
-                <h1 class="panel-title" id="overviewMonth">Jul</h1>
+                <h1 class="panel-title" id="overviewMonth" style="margin-bottom: -5px">Jul</h1>
                 <div class="panel-month-controls" data-panel-month-controls>
                     <button type="button" class="panel-month-nav panel-month-prev" aria-label="上一月">◀</button>
                     <button type="button" class="pz-date-toggle">2026 MAY</button>
@@ -95,6 +96,11 @@
                                     <button class="header-icon-btn" type="button" id="openTotalReportBtn"
                                         aria-label="Panel total report">🎯</button>
                                     <span class="icon-label">报表</span>
+                                </div>
+                                <div class="icon-with-label">
+                                    <button class="header-icon-btn" type="button" id="openDataViewBtn"
+                                        aria-label="Open data view">📊</button>
+                                    <span class="icon-label">数据</span>
                                 </div>
                                 <div class="icon-with-label">
                                     <button class="header-icon-btn" type="button" id="openInventoryBtn"
@@ -1065,6 +1071,14 @@
                 </div>
             </div>
         </div>
+
+        <!-- 订单详情面板 -->
+        <div class="modal-layer" id="dvOrderOverlay" aria-hidden="true">
+            <section class="panel dv-order-panel" role="dialog" aria-modal="true" aria-label="订单详情">
+                <button type="button" class="red-dot dv-order-close" id="dvOrderClose" aria-label="关闭"></button>
+                <div class="dv-order-body" id="dvOrderBody"></div>
+            </section>
+        </div>
         <!-- 库存面板 -->
         <div class="modal-layer" id="inventoryLayer" aria-hidden="true">
             <section class="inventory-panel" role="dialog" aria-modal="true" aria-label="Inventory">
@@ -1257,6 +1271,61 @@
 
         <!-- #endregion  -->
 
+        <!-- 数据查看 -->
+        <div class="modal-layer" id="dataViewLayer" aria-hidden="true">
+            <section class="panel data-view-panel" role="dialog" aria-modal="true" aria-label="Data view">
+                <div class="panel-header data-view-head">
+                    <button class="red-dot" type="button" data-close="dataViewLayer" aria-label="Back"></button>
+                    <h2 class="panel-title">数据查看</h2>
+                    <div class="dv-import">
+                        <span class="dv-import-status" id="dvImportStatus"></span>
+                        <button type="button" class="dv-import-btn" id="dvImportBtn">导入 Excel</button>
+                        <input type="file" id="dvImportInput" accept=".xlsx,.xlsm,.xls" hidden>
+                    </div>
+                </div>
+                <div class="title-rule"></div>
+                <div class="data-view-actions" id="dvOptionModes">
+                    <button type="button" class="dv-mode-btn" data-mode="overview"><strong>数据总结</strong></button>
+                    <button type="button" class="dv-mode-btn" data-mode="detail"><strong>详细报表</strong></button>
+                    <button type="button" class="dv-mode-btn" id="dvFilterBtn"><strong>内容筛选</strong><span class="dv-filter-count" id="dvFilterCount" aria-label="已选数量">0</span></button>
+                    <span class="dv-row-break"></span>
+                    <button type="button" class="dv-mode-btn" id="dvRangeBtn"><strong>选择时间范围</strong></button>
+                    <div class="dv-range-summary" id="dvRangeSummary" aria-label="已选时间"></div>
+                </div>
+
+                <div id="dataViewContent" class="data-view-content"></div>
+                <div class="dv-range-overlay" id="dvRangeOverlay" aria-hidden="true">
+                    <div class="dv-range-box" role="dialog" aria-label="选择时间范围">
+                        <div class="dv-year-controls" id="dvYearControls"></div>
+                    </div>
+                </div>
+                <div class="dv-range-overlay" id="dvFilterOverlay" aria-hidden="true">
+                    <div class="dv-filter-box" role="dialog" aria-label="筛选">
+                        <div class="dv-option-fields" id="dvOptionFields"></div>
+                    </div>
+                </div>
+                <div class="confirm-layer" id="dvCopyNameLayer" aria-hidden="true">
+                    <div class="confirm-box" role="dialog" aria-modal="true" aria-label="设置副本名称">
+                        <div class="confirm-text">请设置名称</div>
+                        <input type="text" class="dv-copy-name-input" id="dvCopyNameInput" autocomplete="off" spellcheck="false">
+                        <div class="confirm-actions">
+                            <button type="button" id="dvCopyNameOk">确认</button>
+                            <button type="button" id="dvCopyNameCancel">取消</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="confirm-layer" id="dvCopyDeleteLayer" aria-hidden="true">
+                    <div class="confirm-box" role="dialog" aria-modal="true" aria-label="删除副本">
+                        <div class="confirm-text" id="dvCopyDeleteText">是否删除该副本？</div>
+                        <div class="confirm-actions">
+                            <button type="button" id="dvCopyDeleteOk">确认</button>
+                            <button type="button" id="dvCopyDeleteCancel">取消</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
     </div>
 
     <!-- #endregion  -->
@@ -1265,6 +1334,8 @@
 
     
     <script src="static/js.js"> </script>
+    <script src="static/xlsx.full.min.js?v=0.20.3"></script>
+    <script src="static/2.js?v=20261130"></script>
 
 
 
