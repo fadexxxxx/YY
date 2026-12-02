@@ -15,7 +15,7 @@
     --bg-dinein:linear-gradient(180deg, #ff4242 20%, #c02532 100%);
     --bg-detail:linear-gradient(180deg, #e2b0ff 20%, #9f44d3 100%);
     --bg-log:linear-gradient(180deg, #f8ffe3 20%, #e8ff9e 100%);
-    --bg-report:linear-gradient(180deg, #b7ffe7 20%, #bde7ff 100%);
+    --bg-report:linear-gradient(180deg, #ceff9e 20%, #a8e6cf 100%);
     --bg-print:#c8ffe8;
     --bg-cost:linear-gradient(180deg, #69feff 20%, #ff6e6e 100%);
     --bg-checks:linear-gradient(180deg, #e0f2fe 15%, #93c5fd 100%);
@@ -67,7 +67,7 @@
     margin-top:0;
     background:var(--panel-bg, transparent);
     box-shadow:0 20px 50px rgb(0 0 0/12%);
-    padding:5px;
+    padding:12px;
     display:flex;
     flex-direction:column;
     box-sizing:border-box;
@@ -220,10 +220,11 @@
     padding-top:env(safe-area-inset-top,0);
     align-items:flex-end;
   }
-  .red-dot:focus-visible,.red-dot:hover, #importLayer #ipClose:hover,#importLayer #ipClose:focus-visible {
-  transform: translateY(-2px);
-  outline: 0;
-}
+  .red-dot:focus-visible,
+  .red-dot:hover {
+    transform:translateY(-2px);
+    outline:0;
+  }
   .card-footer {
     margin-top:auto;
     margin-bottom:10px;
@@ -274,6 +275,23 @@
       margin:0;
     }
   }
+
+  
+/* #region 数字输入显示规则 */
+
+.num-round {
+  font-size: 0 !important;
+}
+.num-round::after {
+  content: attr(data-num-round);
+  font-size: var(--num-round-font-size, inherit);
+  font-family: inherit;
+  font-weight: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+}
+/* #endregion */
+
 /* #endregion */
 /* #region 1 验证页 */
   #verifyHotspot1 {
@@ -367,10 +385,11 @@
     transition:filter .16s ease,transform .16s ease,opacity .16s ease,visibility .16s ease;
     box-shadow:0 4px 10px rgba(72,199,116,.16);
   }
-  #verifySubmitBtn:focus-visible,#verifySubmitBtn:hover, #codeInputLayer #codeSubmitBtn:focus-visible,#codeInputLayer #codeSubmitBtn:hover {
-  filter: brightness(1.03) saturate(1.05);
-  outline: 0;
-}
+  #verifySubmitBtn:focus-visible,
+  #verifySubmitBtn:hover {
+    filter:brightness(1.03) saturate(1.05);
+    outline:0;
+  }
   #verifyError {
     margin-top:10px;
     color:#c0392b;
@@ -458,11 +477,11 @@
   .verify-input-wrap.ready #verifyInput {
     padding-right:66px;
   }
-  .verify-input-wrap.ready #verifySubmitBtn, #codeInputLayer .code-input-wrap.ready #codeSubmitBtn {
-  opacity: 1;
-  pointer-events: auto;
-  visibility: visible;
-}
+  .verify-input-wrap.ready #verifySubmitBtn {
+    opacity:1;
+    pointer-events:auto;
+    visibility:visible;
+  }
   @media (min-width:481px) {
     .modal-layer.verify-entry-layer {
       width:1600px;
@@ -662,10 +681,10 @@
     padding:8px 30px 8px 8px;
     justify-self:start;
   }
-  .overview-drill-keys>.overview-node.overview-drill-l1 .overview-amt, .overview-group .overview-node-leaf .overview-amt {
-  font-size: 16px;
-  white-space: nowrap;
-}
+  .overview-drill-keys>.overview-node.overview-drill-l1 .overview-amt {
+    font-size:16px;
+    white-space:nowrap;
+  }
   .overview-drill-l2 {
     width:100%;
     margin:0;
@@ -743,10 +762,15 @@
     padding:8px 12px;
     border-radius:12px;
   }
-  .overview-group .overview-node-leaf strong,.overview-node strong, .preview-day-box .amt,.preview-day-box .day {
-  overflow: visible;
-  text-overflow: clip;
-}
+  .overview-group .overview-node-leaf strong,
+  .overview-node strong {
+    overflow:visible;
+    text-overflow:clip;
+  }
+  .overview-group .overview-node-leaf .overview-amt {
+    font-size:16px;
+    white-space:nowrap;
+  }
   .overview-group-expense {
     flex:1 1 0;
     min-width:240px;
@@ -1000,10 +1024,11 @@
     font-weight:900;
     line-height:1;
   }
-  .create-year,.create-year.open, .preview-day-box.portrait {
-  align-items: center;
-  justify-content: center;
-}
+  .create-year,
+  .create-year.open {
+    align-items:center;
+    justify-content:center;
+  }
   .create-year {
     display:none;
     position:absolute;
@@ -1239,15 +1264,15 @@
   .year-options>.year-option {
     flex:0 0 auto;
   }
-  .create-year .year-options>.year-option, .print-panel .print-top-controls-row .print-controls {
-  width: 100%;
-  min-width: 0;
-}
-  .year-option, .year-option {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-}
+  .create-year .year-options>.year-option {
+    width:100%;
+    min-width:0;
+  }
+  .year-option {
+    position:relative;
+    display:inline-flex;
+    align-items:center;
+  }
   .year-options .year-option .year-btn {
     width:92px;
     min-width:92px;
@@ -1308,11 +1333,13 @@
     place-items:center;
     box-shadow:0 8px 14px rgb(54 54 92/8%);
   }
-  .month-btn.active,.month-btn:focus-visible,.month-btn:hover, .tr-module-var-cell-btn:focus-visible,.tr-module-var-cell-btn:hover, .inv-settings-cancel:focus-visible,.inv-settings-cancel:hover,.inv-settings-ok:focus-visible,.inv-settings-ok:hover, .confirm-actions button:focus-visible,.confirm-actions button:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 16px rgb(95 34 81/16%);
-  outline: 0;
-}
+  .month-btn.active,
+  .month-btn:focus-visible,
+  .month-btn:hover {
+    transform:translateY(-2px);
+    box-shadow:0 12px 16px rgb(95 34 81/16%);
+    outline:0;
+  }
   .month-btn.active {
     filter:brightness(1.1) saturate(1.6);
     transform:translateY(-4px) scale(1.02);
@@ -1458,6 +1485,23 @@
   .cash-panel .panel-title {
     font-size:30px;
   }
+
+  .tr-table tbody tr.tr-row-expense {
+    color: #d88800;
+  }
+  
+  .tr-table td.tr-cat-hd.tr-row-expense,
+  .tr-table th.tr-cat-hd.tr-row-expense {
+    background: linear-gradient(135deg, #fef3c7, #fcd34d);
+    color: #111;
+  }
+  
+  .tr-custom-print-table th.tr-cat-hd.tr-row-expense,
+  .tr-custom-table th.tr-cat-hd.tr-row-expense {
+    background: linear-gradient(135deg, #fef3c7, #fcd34d);
+    color: #d88800;
+  }
+  
   .tr-table tbody tr.tr-row-cash,
   .tr-table tbody tr.tr-row-cash td,
   .tr-table tbody tr.tr-row-check,
@@ -1722,6 +1766,9 @@
   }
 /* #endregion */
 /* #region 5 平台明细 */
+  .detail-panel {
+    --panel-bg: var(--bg-detail); 
+  }
   .panel-title .stack-total-wrap {
     margin-left:0;
     color:rgb(58 10 16/90%);
@@ -1750,10 +1797,11 @@
   .stack-panda {
     background:linear-gradient(180deg,#fff2a5,#ffe388);
   }
-  .stack-card,.stack-card.stack-panda, .preview-check-grid,.preview-day-box.portrait,.preview-delivery-grid,.preview-salary-wrap, .inv-full-col {
-  display: flex;
-  flex-direction: column;
-}
+  .stack-card,
+  .stack-card.stack-panda {
+    display:flex;
+    flex-direction:column;
+  }
   .stack-card.stack-bm h3 {
     padding-left:12px;
   }
@@ -1877,11 +1925,11 @@
     color:rgb(12 12 12/78%);
   }
 
-  .stack-mini .mini-cell, .pz-data-row span, .print-content-btn.p-module {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+  .stack-mini .mini-cell {
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
   .dinein-panel {
     --panel-bg:var(--bg-dinein);
   }
@@ -1963,564 +2011,1204 @@
 
 /* #endregion */
 /* #region 6 工资面板 */
-  @media (min-width:481px) {
-    #expenseLayer .panel-header {
-      display:flex;
-    }
-    #expenseLayer .panel-title {
-      margin-bottom:0;
-    }
+
+/* #region 面板外框与标题 */
+.expense-panel {
+  --panel-bg: var(--bg-expense);
+  position: relative;
+}
+
+.expense-panel .panel-title {
+  font-size: 30px;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: baseline;
+  gap: 54px;
+}
+
+.expense-panel .title-rule {
+  width: 100%;
+}
+
+#expenseLayer .panel-title {
+  gap: 4px;
+}
+
+#expenseLayer .salary-title-sub {
+  font-size: 0.5em;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+@media (min-width: 481px) {
+  #expenseLayer .panel-header {
+    display: flex;
   }
-  #salaryGroupSummary .footer-row,
-  #salaryGroupSummaryFull .footer-row {
-    display:grid;
-    grid-template-columns:24% 25% 25% 26%;
-    align-items:center;
-    white-space:nowrap;
-    font-weight:700;
+
+  #expenseLayer .panel-title {
+    margin-bottom: 0;
   }
-  #salaryGroupSummary .footer-row>span,
-  #salaryGroupSummaryFull .footer-row>span {
-    display:block;
-  }
-  #salaryGroupSummary .footer-row.owe-sub-total,
-  #salaryGroupSummaryFull .footer-row.owe-sub-total {
-    color:red;
-  }
-  .salary-table tbody tr, #expenseLayer .salary-table tbody tr {
+}
+
+/* #endregion */
+
+/* #region 卡片容器与开销列表 */
+.expense-wrap {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 0;
+  overflow: hidden;
+}
+
+.expense-card {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  padding: 24px 28px 10px;
+  border-radius: 28px;
+  box-shadow: 0 10px 24px rgb(0 0 0 / 6%);
+  overflow: hidden;
+}
+
+.expense-card:nth-child(1) {
+  background: 0 0;
+}
+
+#expenseLayer .expense-card[hidden] {
+  display: none !important;
+}
+
+#expenseLayer .expense-card.salary-page-full {
+  background: #86ffafde;
+}
+
+.expense-card h3 {
+  text-align: left;
+  margin: 0 0 8px;
+  font-size: 34px;
+  letter-spacing: 1px;
+  align-self: flex-start;
+}
+
+.expense-list {
+  list-style: none;
+  padding: 0;
+  margin: 14px 0 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  font-size: 24px;
+}
+
+.expense-list li {
+  display: grid;
+  grid-template-columns: 46px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 2px dashed rgb(35 35 35 / 30%);
+}
+
+.expense-list li:last-child {
+  border-bottom: 0;
+}
+
+.expense-list li.expense-entry-negative {
+  color: #dc2626;
+}
+
+/* #endregion */
+
+/* #region 工资主表格与单元格编辑 */
+.salary-table {
+  width: 100%;
+  margin-bottom: 12px;
+  border-collapse: collapse;
+  font-size: 24px;
+  line-height: 1.4;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.salary-table thead {
+  flex: 0 0 auto;
+  display: table;
+  width: 100%;
+  table-layout: fixed;
+}
+
+.salary-table tbody {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.salary-table tbody tr {
   display: table;
   width: 100%;
   table-layout: fixed;
   flex: 1 1 0;
   min-height: 0;
 }
-  .salary-table thead {
-    flex:0 0 auto;
-    display:table;
-    width:100%;
-    table-layout:fixed;
-  }
-  .salary-table tbody {
-    width:100%;
-  }
-  .salary-table tbody td {
-    height:100%;
-    vertical-align:bottom;
-    box-sizing:border-box;
-  }
-  .salary-table td,
-  .salary-table th {
-    padding:4px 0;
-    text-align:center;
-    vertical-align:middle;
-  }
-  .salary-table tbody tr:first-child td {
-    padding-top:8px;
-  }
-  .salary-table .editable-cell {
-    padding:2px 4px;
-    min-height:1.1em;
-  }
-  .salary-footer .footer-line-solid {
-    margin:0 0 10px;
-  }
-  .footer-line-solid {
-    border-top:3px solid rgb(35 35 35/84%);
-    margin:4px 0;
-  }
-  .salary-footer .f-col-1 {
-    width:24%;
-    font-weight:700;
-    text-align:left;
-  }
-  .salary-footer .f-col-2,
-  .salary-footer .f-col-3 {
-    width:25%;
-    text-align:center;
-  }
-  .salary-footer .f-col-4 {
-    width:36%;
-    text-align:center;
-  }
-  .other-footer .f-col-1 {
-    flex:1;
-    font-weight:700;
-  }
-  .other-footer .f-col-2 {
-    text-align:right;
-  }
-  .salary-table td:nth-child(1),
-  .salary-table th:nth-child(1) {
-    width:24%;
-    text-align:left;
-  }
-  .salary-table td:nth-child(2),
-  .salary-table td:nth-child(3),
-  .salary-table th:nth-child(2),
-  .salary-table th:nth-child(3) {
-    width:25%;
-  }
-  .salary-table td:nth-child(4),
-  .salary-table th:nth-child(4) {
-    width:26%;
-  }
-  .salary-table .editable-cell {
-    text-align:center;
-  }
-  .salary-table td:nth-child(1) .editable-cell,
-  .salary-table th:nth-child(1) .editable-cell {
-    text-align:left;
-  }
-  .salary-table th {
-    font-size:23px;
-    font-weight:700;
-    padding-bottom:8px;
-  }
-  .salary-table tbody tr.salary-group-break td {
-    border-bottom:2px dashed rgb(35 35 35/40%);
-  }
-  .salary-group-summary-table {
-    display:none;
-    width:100%;
-    border-collapse:collapse;
-    table-layout:fixed;
-    margin-top:0;
-    margin-bottom:12px;
-  }
-  .salary-group-summary-table.has-rows {
-    display:table;
-  }
-  #salaryGroupSummary .f-col-1,
-  #salaryGroupSummaryFull .f-col-1 {
-    width:auto;
-    text-align:left;
-  }
-  #salaryGroupSummary .f-col-2,
-  #salaryGroupSummary .f-col-3,
-  #salaryGroupSummary .f-col-4,
-  #salaryGroupSummaryFull .f-col-2,
-  #salaryGroupSummaryFull .f-col-3,
-  #salaryGroupSummaryFull .f-col-4 {
-    width:auto;
-    text-align:center;
-  }
+
+.salary-table tbody tr.salary-group-break td {
+  border-bottom: 2px dashed rgb(35 35 35 / 40%);
+}
+
+.salary-table td,
+.salary-table th {
+  padding: 4px 0;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.salary-table th {
+  font-size: 23px;
+  font-weight: 700;
+  padding-bottom: 8px;
+}
+
+.salary-table tbody td {
+  height: 100%;
+  vertical-align: bottom;
+  box-sizing: border-box;
+}
+
+#expenseLayer .salary-table tbody td {
+  position: relative;
+  overflow: visible;
+  padding: 3px 4px;
+}
+
+/* 四列宽度：第1列24%左对齐，第2/3列25%，第4列26% */
+.salary-table td:nth-child(1),
+.salary-table th:nth-child(1) {
+  width: 24%;
+  text-align: left;
+}
+
+.salary-table td:nth-child(2),
+.salary-table td:nth-child(3),
+.salary-table th:nth-child(2),
+.salary-table th:nth-child(3) {
+  width: 25%;
+}
+
+.salary-table td:nth-child(4),
+.salary-table th:nth-child(4) {
+  width: 26%;
+}
+
+/* 可编辑 / 静态单元格（按基础 -> 表格内 -> #expenseLayer 顺序排列） */
+.editable-cell {
+  outline: 0;
+  padding: 4px 16px 4px 0;
+  border-radius: 8px;
+  display: inline-block;
+  min-width: 80px;
+  width: 100%;
+  min-height: 1.2em;
+  background: 0 0;
+  cursor: pointer;
+  transition: background .15s;
+  box-sizing: border-box;
+  vertical-align: middle;
+}
+
+/* 仅桌面端启用悬浮高亮，避免移动端点击后残留灰底 */
+@media (min-width: 481px) {
   .editable-cell:hover {
-    background:rgb(0 0 0/5%);
+    background: rgb(0 0 0 / 5%);
   }
-  .editable-cell.editing {
-    background:rgb(255 255 255/90%);
-    box-shadow:inset 0 0 0 2px #000;
-  }
-  #expenseLayer .salary-table .editable-cell.editing {
-    width:50%;
-    min-width:0;
-  }
-  /* 桌面端：格子按内容自然宽度（不撑满整列），悬停只高亮格子本身，点击变 50% 输入框 */
-  @media (min-width:481px) {
-    #expenseLayer .salary-table .editable-cell {
-      width:auto;
-    }
-    #expenseLayer .salary-table .editable-cell:hover {
-      background:rgb(0 0 0/5%);
-    }
-  }
-  .salary-table .owe-badge {
-    display:block;
-    text-align:center;
-    font-size:15px;
-    font-weight:700;
-    color:#dc2626;
-    line-height:1.1;
-    pointer-events:none;
-  }
-  /* owe 徽标固定显示在数字下方，不改变数字本身的位置 */
-  #expenseLayer .salary-table tbody td {
-    position:relative;
-    overflow:visible;
-  }
-  #expenseLayer .salary-table .owe-badge {
-    position:absolute;
-    top:100%;
-    left:0;
-    right:0;
-    margin:0;
-    white-space:nowrap;
-    z-index:5;
-  }
-  .detail-panel {
-    --panel-bg:var(--bg-detail);
-  }
-  .expense-panel {
-    --panel-bg:var(--bg-expense);
-  }
-  .salary-table,
-  .salary-table tbody {
-    flex:1 1 auto;
-    min-height:0;
-    display:flex;
-    flex-direction:column;
-    overflow:hidden;
-  }
-  .salary-footer {
-    flex:0 0 auto;
-    flex-shrink:0;
-    padding-top:12px;
-    padding-bottom:0;
-    margin-top:auto;
-    margin-bottom:0;
-  }
-  .salary-table {
-    width:100%;
-    margin-bottom:12px;
-    border-collapse:collapse;
-    font-size:24px;
-    line-height:1.4;
-  }
-  .editable-cell {
-    outline:0;
-    padding:4px 16px 4px 0;
-    border-radius:8px;
-    display:inline-block;
-    min-width:80px;
-    width:100%;
-    min-height:1.2em;
-    background:0 0;
-    cursor:pointer;
-    transition:background .15s;
-    box-sizing:border-box;
-    vertical-align:middle;
-  }
-  .static-cell {
-    padding:2px 6px;
-    display:inline-block;
-    font-weight:700;
-  }
-  .salary-footer .footer-row {
-    font-size:24px;
-    padding:6px 0;
-  }
-  .salary-footer .footer-row.grand-total {
-    display:grid;
-    grid-template-columns:24% 25% 25% 26%;
-    align-items:center;
-    padding:10px 0 0;
-    min-height:44px;
-  }
-  .salary-footer .footer-row.grand-total>span:first-child {
-    text-align:left;
-  }
-  .salary-footer .footer-row.grand-total>span:nth-child(2),.salary-footer .footer-row.grand-total>span:nth-child(3), .salary-footer .footer-row.grand-total>span:last-child, .owe-view .footer-row.grand-total>span:nth-child(2),.owe-view .footer-row.grand-total>span:nth-child(3), #expenseLayer .salary-footer .footer-row.grand-total>span:nth-child(2),#expenseLayer .salary-footer .footer-row.grand-total>span:nth-child(3) {
+}
+
+.editable-cell.editing {
+  background: rgb(255 255 255 / 90%);
+  box-shadow: inset 0 0 0 2px #000;
+}
+
+.salary-table .editable-cell {
+  padding: 2px 4px;
+  min-height: 1.1em;
+  text-align: center;
+}
+
+.salary-table td:nth-child(1) .editable-cell,
+.salary-table th:nth-child(1) .editable-cell {
+  text-align: left;
+}
+
+#expenseLayer .salary-table .editable-cell {
+  min-width: 0;
+  max-width: 100%;
+  height: 100%;
+}
+
+#expenseLayer .salary-table .editable-cell.editing {
+  width: 50%;
+}
+
+.static-cell {
+  padding: 2px 6px;
+  display: inline-block;
+  font-weight: 700;
+}
+
+/* 双值单元格与表头/行合并预览 */
+#expenseLayer .salary-other-val {
+  color: #b5b5b5;
+  font-weight: inherit;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  white-space: nowrap;
+}
+
+#expenseLayer .salary-table tbody td.salary-dual-cell .salary-dual-right:not(.editing),
+#expenseLayer .salary-footer td.salary-dual-cell .salary-dual-right {
+  position: absolute;
+  display: inline-block;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  white-space: nowrap;
+  z-index: 2;
+}
+
+#expenseLayer .salary-table tbody td.salary-dual-cell .salary-dual-overlay:not(.editing) {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  opacity: 0;
+  z-index: 1;
+}
+
+#expenseLayer .salary-table tbody td.salary-dual-cell:has(.editable-cell.editing) .salary-other-val {
+  display: none;
+}
+
+#expenseLayer .salary-table th,
+#expenseLayer .salary-table th.salary-hd-total-cell,
+#expenseLayer .salary-page-cash .salary-footer .f-col-4,
+#expenseLayer #salaryTotalValue,
+#expenseLayer .salary-page-full .salary-footer td {
+  position: relative;
+}
+
+#expenseLayer .salary-hd-combined,
+#expenseLayer .salary-row-combined,
+#expenseLayer .salary-hd-sub {
+  position: absolute;
+  color: #b5b5b5;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#expenseLayer .salary-hd-sub {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+#expenseLayer .salary-hd-combined[hidden] {
+  display: none;
+}
+
+/* 欠款角标 */
+.salary-table .owe-badge {
+  display: block;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 700;
+  color: #dc2626;
+  line-height: 1.1;
+  pointer-events: none;
+}
+
+#expenseLayer .salary-table .owe-badge {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin: 0;
+  white-space: nowrap;
+  z-index: 5;
+}
+
+/* #endregion */
+
+/* #region 表格底部汇总与分组小计 */
+.footer-line-solid {
+  border-top: 3px solid rgb(35 35 35 / 84%);
+  margin: 4px 0;
+}
+
+.salary-footer {
+  flex: 0 0 auto;
+  padding-top: 12px;
+  padding-bottom: 0;
+  margin-top: auto;
+  margin-bottom: 0;
+}
+
+.salary-footer .footer-line-solid {
+  margin: 0 0 10px;
+}
+
+.salary-footer .footer-row {
+  font-size: 24px;
+  padding: 6px 0;
+}
+
+.salary-footer .footer-row.grand-total {
+  display: table-row;
+  padding: 0;
+  min-height: 44px;
+}
+
+.salary-footer .f-col-1 {
+  width: 24%;
+  font-weight: 700;
+  text-align: left;
+}
+
+.salary-footer .f-col-2,
+.salary-footer .f-col-3 {
+  width: 25%;
+  text-align: center;
+}
+
+.salary-footer .f-col-4 {
+  width: 26%;
+  text-align: center;
+}
+
+/* Total 行：与 salary-table 同四列，避免 div grid 和表体错位 */
+.salary-total-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.salary-footer .salary-total-table {
+  margin-top: 10px;
+}
+
+.salary-total-table td {
+  padding: 0;
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+}
+
+.salary-total-table td:nth-child(1) {
+  width: 24%;
+  text-align: left;
+  font-weight: 700;
+}
+
+.salary-total-table td:nth-child(2),
+.salary-total-table td:nth-child(3) {
+  width: 25%;
+  text-align: center;
+}
+
+.salary-total-table td:nth-child(4) {
+  width: 26%;
+  text-align: center;
+  font-weight: 700;
+}
+
+/* 分组小计表格 */
+.salary-group-summary-table {
+  display: none;
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  margin-top: 0;
+  margin-bottom: 12px;
+}
+
+.salary-group-summary-table.has-rows {
+  display: table;
+}
+
+#salaryGroupSummary .footer-row,
+#salaryGroupSummaryFull .footer-row {
+  display: grid;
+  grid-template-columns: 24% 25% 25% 26%;
+  align-items: center;
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+#salaryGroupSummary .footer-row>span,
+#salaryGroupSummaryFull .footer-row>span {
+  display: block;
+}
+
+#salaryGroupSummary .footer-row.owe-sub-total,
+#salaryGroupSummaryFull .footer-row.owe-sub-total {
+  color: red;
+}
+
+#salaryGroupSummary .f-col-1,
+#salaryGroupSummaryFull .f-col-1 {
+  width: auto;
+  text-align: left;
+}
+
+#salaryGroupSummary .f-col-2,
+#salaryGroupSummary .f-col-3,
+#salaryGroupSummary .f-col-4,
+#salaryGroupSummaryFull .f-col-2,
+#salaryGroupSummaryFull .f-col-3,
+#salaryGroupSummaryFull .f-col-4 {
+  width: auto;
+  text-align: center;
+}
+
+/* #endregion */
+
+/* #region 模式切换与支付方式按钮 */
+.owe-mode-btn {
+  align-self: flex-end;
+  margin: 4px 8px 0 0;
+  border: 2px solid #202020;
+  border-radius: 999px;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 3px 12px;
+  cursor: pointer;
+  color: #202020;
+}
+
+.owe-mode-btn:hover {
+  background: rgb(0 0 0 / 8%);
+}
+
+.salary-pay-mode-btn.is-cash {
+  background: rgb(255 248 220 / 95%);
+}
+
+.salary-pay-mode-btn.is-cash:hover {
+  background: rgb(255 242 200 / 95%);
+}
+
+.salary-pay-mode-btn.is-check {
+  background: rgb(232 245 255 / 95%);
+}
+
+.salary-pay-mode-btn.is-check:hover {
+  background: rgb(220 238 252 / 95%);
+}
+
+/* #endregion */
+
+/* #region 起台工资计算小面板 */
+/* 浮层与弹窗容器 */
+#expenseLayer .salary-host-calc-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 12px;
+  background: rgb(32 24 20 / 28%);
+  box-sizing: border-box;
+}
+
+#expenseLayer .salary-host-calc-layer[hidden] {
+  display: none !important;
+}
+
+#expenseLayer .salary-host-calc-panel {
+  width: min(100%, 790px);
+  background: linear-gradient(180deg, #fff8f3 0%, #ffe8dc 100%);
+  border: 2px solid rgb(35 35 35 / 78%);
+  border-radius: 16px;
+  box-shadow: 0 14px 32px rgb(40 20 10 / 22%);
+  padding: 20px 10px;
+  box-sizing: border-box;
+}
+
+/* 顶部工具栏 */
+#expenseLayer .salary-host-toolbar {
+  --salary-host-row-h: calc(30px + 8px + 3px);
+  --salary-host-stack-gap: 8px;
+  --salary-host-pad-y: 6px;
+  --salary-host-toolbar-h: calc(var(--salary-host-row-h) * 2 + var(--salary-host-stack-gap) + var(--salary-host-pad-y) * 2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  width: 100%;
+  /* 固定两行高度：从中间拆成上下，不往下新增挤动日历 */
+  height: var(--salary-host-toolbar-h);
+  min-height: var(--salary-host-toolbar-h);
+  max-height: var(--salary-host-toolbar-h);
+  padding-top: var(--salary-host-pad-y);
+  padding-bottom: var(--salary-host-pad-y);
+  margin-bottom: 33px;
+  overflow: visible;
+  box-sizing: border-box;
+}
+
+#expenseLayer .salary-host-calc-side {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+  overflow: visible;
+}
+
+#expenseLayer .salary-host-calc-toggle {
+  align-self: flex-start;
+  flex: 0 0 auto;
+  height: 40px;
+  padding: 0 30px;
+  border: 2px solid #202020;
+  border-radius: 10px;
+  background: rgb(172 255 38 / 88%);
+  color: #231916;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  line-height: 1;
+}
+
+#expenseLayer .salary-host-calc-toggle:hover {
+  background: #fff;
+}
+
+#expenseLayer .salary-host-calc-toggle[hidden],
+#expenseLayer .salary-host-unit-list[hidden] {
+  display: none !important;
+}
+
+/* 打开计算器后：隐藏工具栏工资框，改用行下保存按钮 */
+#expenseLayer .salary-host-toolbar.is-calc-open .salary-host-wage-wrap--toolbar {
+  display: none !important;
+}
+
+#expenseLayer .salary-host-toolbar.is-calc-open .salary-host-calc-side {
+  width: 100%;
+}
+
+/* 公式行：左侧时薪×小时 + 右侧单/双行 */
+#expenseLayer .salary-host-unit-list {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: visible;
+  box-sizing: border-box;
+}
+
+#expenseLayer .salary-host-rate-hours {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  padding: 4px 8px;
+  border: 2px solid #000;
+  border-radius: 10px;
+  background: rgb(255 245 168);
+  box-sizing: border-box;
+  height: var(--salary-host-row-h, 41px);
+  min-height: var(--salary-host-row-h, 41px);
+}
+
+#expenseLayer .salary-host-lines-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: var(--salary-host-stack-gap, 8px);
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+#expenseLayer .salary-host-line {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  gap: 7px;
+  width: 100%;
+  height: var(--salary-host-row-h, 41px);
+  min-height: var(--salary-host-row-h, 41px);
+  box-sizing: border-box;
+  cursor: pointer;
+}
+
+#expenseLayer .salary-host-line .salary-host-day-row {
+  flex: 0 0 auto;
+  height: 100%;
+  min-height: 0;
+}
+
+#expenseLayer .salary-host-line .salary-host-wage {
+  cursor: pointer;
+}
+
+#expenseLayer .salary-host-line .salary-host-days {
+  cursor: text;
+}
+
+#expenseLayer .salary-host-line .salary-host-wage-wrap {
+  margin-left: auto;
+}
+
+/* 圆球 + 天数分组框 */
+#expenseLayer .salary-host-day-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 4px 8px;
+  border: 2px solid #000;
+  border-radius: 12px;
+  background: #e0adff29;
+  box-sizing: border-box;
+  min-height: calc(30px + 8px + 3px);
+}
+
+#expenseLayer .salary-host-line[data-kind="full"] .salary-host-day-row {
+  background: #ff8784;
+}
+
+#expenseLayer .salary-host-line[data-kind="left"] .salary-host-day-row,
+#expenseLayer .salary-host-line[data-kind="right"] .salary-host-day-row {
+  background: #fff;
+}
+
+#expenseLayer .salary-host-line[data-kind="left"].is-on .salary-host-day-row,
+#expenseLayer .salary-host-line[data-kind="left"] .salary-host-day-row.is-on {
+  background: #00ffa83b;
+}
+
+#expenseLayer .salary-host-line[data-kind="right"].is-on .salary-host-day-row,
+#expenseLayer .salary-host-line[data-kind="right"] .salary-host-day-row.is-on {
+  background: #0016ff3b;
+}
+
+/* 放在背景色之后，防止被覆盖；画笔选中提示描边 */
+#expenseLayer .salary-host-line.is-brush .salary-host-day-row {
+  box-shadow: inset 0 0 0 2px #111, 0 0 0 2px rgb(0 0 0 / 28%);
+}
+
+/* 月份模式圆球 */
+#expenseLayer .salary-host-ball {
+  flex: 0 0 auto;
+  width: 25px;
+  height: 25px;
+  padding: 0;
+  border: 1.5px solid transparent;
+  border-radius: 50%;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  font-size: 0;
+  color: transparent;
+  line-height: 0;
+  box-sizing: border-box;
+}
+
+#expenseLayer .salary-host-ball.is-full {
+  background: #94ff00;
+  border-color: #000;
+}
+
+#expenseLayer .salary-host-ball.is-left {
+  background: linear-gradient(90deg, #00ffa83b 50%, #fff 50%);
+  border-color: #000;
+}
+
+#expenseLayer .salary-host-ball.is-right {
+  background: linear-gradient(90deg, #fff 50%, #0016ff3b 50%);
+  border-color: #000;
+}
+
+/* 税率按钮（白=未×0.874；上色=已×0.874） */
+#expenseLayer .salary-host-tax-btn {
+  flex: 0 0 auto;
+  width: 29px;
+  height: 29px;
+  margin: 0 0 6px 3px;
+  border: 2px solid #000;
+  border-radius: 50%;
+  background: #fff;
+  font-size: 13px;
+  cursor: pointer;
+  color: #231916;
+  font-weight: 800;
+  line-height: 1;
+  padding: 0;
+}
+
+#expenseLayer .salary-host-tax-btn:hover {
+  background: #f7f7f7;
+}
+
+#expenseLayer .salary-host-tax-btn.is-active {
+  background: #ff9200;
+  color: #000;
+}
+
+#expenseLayer .salary-host-line[data-kind="left"] .salary-host-tax-btn.is-active {
+  background: #22c55e;
+  color: #fff;
+}
+
+#expenseLayer .salary-host-line[data-kind="right"] .salary-host-tax-btn.is-active {
+  background: #3b82f6;
+  color: #fff;
+}
+
+/* 运算符与数字输入框 */
+#expenseLayer .salary-host-op {
+  flex: 0 0 auto;
+  font-size: 14px;
+  font-weight: 700;
+  color: #3a2a24;
+  line-height: 1;
+}
+
+#expenseLayer .salary-host-input {
+  box-sizing: border-box;
+  height: 30px;
+  border: 1.5px solid rgb(35 35 35 / 55%);
+  border-radius: 8px;
+  background: #fff;
+  color: #231916;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  padding: 0 6px;
+  outline: none;
+}
+
+#expenseLayer .salary-host-input::placeholder {
+  color: rgb(70 55 48 / 48%);
+  font-weight: 600;
+  font-size: 12px;
+}
+
+#expenseLayer .salary-host-input:focus {
+  border-color: #202020;
+  box-shadow: inset 0 0 0 1px #202020;
+}
+
+#expenseLayer .salary-host-rate,
+#expenseLayer .salary-host-hours,
+#expenseLayer .salary-host-days {
+  width: calc(2ch + 26px);
+  min-width: calc(2ch + 26px);
+}
+
+/* 工资总额框与保存按钮 */
+#expenseLayer .salary-host-wage-wrap {
+  position: relative;
+  display: block;
+  width: calc(4ch + 60px);
+  min-width: calc(4ch + 28px);
+  flex: 0 0 auto;
+}
+
+#expenseLayer .salary-host-wage {
+  box-sizing: border-box;
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  border: 3px solid #000;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 82%);
+  outline: 0;
+  text-align: center;
+  letter-spacing: 2px;
+  color: #222;
+  transition: border-color .16s ease, background .16s ease;
+}
+
+#expenseLayer .salary-host-wage::placeholder {
+  color: rgb(70 55 48 / 48%);
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0;
+}
+
+#expenseLayer .salary-host-wage:focus {
+  border-color: #000;
+  background: rgb(255 255 255 / 96%);
+}
+
+#expenseLayer .salary-host-wage.is-taxed {
+  color: #202020;
+  border-color: #202020;
+  background: #f3f3f3;
+}
+
+#expenseLayer .salary-host-lines-save {
+  position: relative;
+  margin-left: auto;
+  /* 抵消 stack gap，避免 0 高度占位把左右垂直中心顶歪 */
+  margin-top: calc(var(--salary-host-stack-gap, 8px) * -1);
+  width: calc(4ch + 60px);
+  /* 与工资输入框等宽 */
+  height: 0;
+}
+
+/* 绝对定位在输入框正下方，不占位不推布局 */
+#expenseLayer .salary-host-save-btn {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 52px;
+  height: 28px;
+  border: 2px solid #2f6f38;
+  border-radius: 9px;
+  background: #48c774;
+  display: none;
+  cursor: pointer;
+  z-index: 3;
+}
+
+#expenseLayer .salary-host-wage-wrap.ready .salary-host-save-btn,
+#expenseLayer .salary-host-lines-save.ready .salary-host-save-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 当月日历 */
+#expenseLayer .salary-host-calendar {
+  width: 100%;
+  margin-bottom: 15px;
+  background: #daf9ff;
+  padding: 10px 5px;
+}
+
+#expenseLayer .salary-host-cal-weekdays,
+#expenseLayer .salary-host-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+#expenseLayer .salary-host-cal-weekdays {
+  margin-bottom: 40px;
+  padding: 4px;
+  border-radius: 10px;
+  background: rgb(255 210 190 / 72%);
+  box-sizing: border-box;
+}
+
+#expenseLayer .salary-host-cal-hd,
+#expenseLayer .salary-host-cal-day {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  box-sizing: border-box;
+}
+
+#expenseLayer .salary-host-cal-hd {
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid transparent;
+  background: rgb(255 255 255 / 55%);
+  color: rgb(50 40 35 / 72%);
+  white-space: nowrap;
+  letter-spacing: -0.02em;
+  min-height: 28px;
+  padding: 0;
+  cursor: pointer;
+  user-select: none;
+}
+
+#expenseLayer .salary-host-cal-hd:hover {
+  background: rgb(255 255 255 / 88%);
+}
+
+/* 星期按钮选中：只描边，不换底色 */
+#expenseLayer .salary-host-cal-hd.is-on,
+#expenseLayer .salary-host-cal-hd.is-active {
+  border-color: #202020;
+  box-shadow: inset 0 0 0 1.5px #202020;
+}
+
+#expenseLayer .salary-host-cal-hd.is-sunday {
+  color: #c2410c;
+  background: rgb(255 237 213 / 90%);
+}
+
+#expenseLayer .salary-host-cal-hd.is-sunday.is-on,
+#expenseLayer .salary-host-cal-hd.is-sunday.is-active {
+  border-color: #c2410c;
+  box-shadow: inset 0 0 0 1.5px #c2410c;
+}
+
+/* 日历四态 + 灰笔：白 / 周日 / 上半月 / 下半月；灰=移除(最高优先) */
+#expenseLayer .salary-host-cal-day {
+  width: 82%;
+  justify-self: center;
+  border: 1px solid rgb(35 35 35 / 14%);
+  background: #fff;
+  color: #2b211c;
+  cursor: pointer;
+  user-select: none;
+}
+
+#expenseLayer .salary-host-cal-day.is-empty {
+  background: transparent;
+  border-color: transparent;
+  cursor: default;
+  pointer-events: none;
+}
+
+#expenseLayer .salary-host-cal-day.is-blank {
+  background: #fff;
+  color: #2b211c;
+}
+
+#expenseLayer .salary-host-cal-day.is-sunday-base,
+#expenseLayer .salary-host-cal-day.is-sunday.is-blank {
+  color: #c2410c;
+  background: rgb(255 237 213 / 90%);
+}
+
+#expenseLayer .salary-host-cal-day.is-today {
+  border-color: rgb(35 35 35 / 45%);
+}
+
+#expenseLayer .salary-host-cal-day.is-selected.tone-full {
+  background: #94ff00;
+  color: #000;
+  border-color: #000;
+}
+
+#expenseLayer .salary-host-cal-day.is-selected.tone-left {
+  background: #00ffa83b;
+  color: #000;
+  border-color: #000;
+}
+
+#expenseLayer .salary-host-cal-day.is-selected.tone-right {
+  background: #0016ff3b;
+  color: #000;
+  border-color: #000;
+}
+
+/* 提升到 3 类同等权重并置于选中态之后，确保“灰=移除”最高优先 */
+#expenseLayer .salary-host-calendar .salary-host-cal-day.is-removed {
+  background: #9ca3af;
+  color: #fff;
+  border-color: #6b7280;
+}
+
+/* #endregion */
+
+/* #region 欠款记账视图  */
+.expense-wrap.owe-mode .expense-card {
+  display: none;
+}
+
+.owe-view {
+  display: none;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 24px 28px 10px;
+}
+
+.expense-wrap.owe-mode .owe-view {
+  display: flex;
+}
+
+.owe-note-label {
+  font-size: 18px;
+  font-weight: 700;
+  color: rgb(32 32 32 / 70%);
+  text-align: left;
+  margin: 0 0 4px;
+}
+
+.owe-note-area {
+  height: 250px;
+  border: 2px dashed rgb(32 32 32 / 35%);
+  border-radius: 16px;
+  cursor: text;
+  margin-bottom: 10px;
+  overflow: hidden;
+  flex: 0 0 auto;
+  display: flex;
+}
+
+.owe-note-input {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: transparent;
+  font: inherit;
+  font-size: 18px;
+  padding: 10px 14px;
+  box-sizing: border-box;
+  display: block;
+}
+
+.owe-status-clean {
+  border: 2px solid #202020;
+  border-radius: 999px;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 2px 14px;
+  cursor: pointer;
+  color: #202020;
+}
+
+.owe-status-clean:hover {
+  background: rgb(0 0 0 / 8%);
+}
+
+.owe-status {
+  font-size: 13px;
+  font-weight: 700;
+  color: #15803d;
+  white-space: nowrap;
+}
+
+.owe-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  padding: 10px 0 0;
+}
+
+.owe-action-btn {
+  border: 2px solid #202020;
+  border-radius: 999px;
+  background: #e5e5e5;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  padding: 6px 22px;
+  cursor: pointer;
+  color: #202020;
+}
+
+.owe-action-btn.primary {
+  background: #16a34a;
+  border-color: #16a34a;
+  color: #fff;
+}
+
+.owe-footer {
+  margin-top: auto;
+  padding-top: 10px;
+}
+
+.owe-line {
+  margin: 10px 0 6px;
+}
+
+.owe-view .footer-row.grand-total {
+  display: grid;
+  grid-template-columns: 24% 25% 25% 26%;
+  gap: 0;
+  align-items: center;
+  font-size: 24px;
+  font-weight: 700;
+  color: red;
+  padding: 10px 0 0;
+}
+
+.owe-view .footer-row.grand-total>span {
+  min-width: 0;
+}
+
+.owe-view .footer-row.grand-total>span:first-child {
+  text-align: left;
+}
+
+.owe-view .footer-row.grand-total>span:nth-child(2),
+.owe-view .footer-row.grand-total>span:nth-child(3) {
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
-  .others-panel .panel-title,
-  .expense-panel .panel-title {
-    font-size:30px;
-    margin-bottom:10px;
-    display:flex;
-    align-items:baseline;
-    gap:54px;
-  }
-  .tr-table tbody tr.tr-row-expense {
-    color:#d88800;
-  }
-  .tr-table td.tr-cat-hd.tr-row-expense,
-  .tr-table th.tr-cat-hd.tr-row-expense {
-    background:linear-gradient(135deg,#fef3c7,#fcd34d);
-    color:#111;
-  }
-  .tr-custom-print-table th.tr-cat-hd.tr-row-expense,
-  .tr-custom-table th.tr-cat-hd.tr-row-expense {
-    background:linear-gradient(135deg,#fef3c7,#fcd34d);
-    color:#d88800;
-  }
-  .expense-card, #expenseLayer .expense-wrap .expense-card:first-child {
-  flex: 1 1 auto;
+
+.owe-view .footer-row.grand-total>span:last-child {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.owe-table,
+.owe-table tbody {
+  flex: 0 0 auto;
   min-height: 0;
 }
-  .expense-card,
-  .expense-wrap {
-    overflow:hidden;
-    display:flex;
-    flex-direction:column;
-  }
-  .expense-card {
-    width:100%;
-    border-radius:28px;
-    padding:24px 28px 10px;
-    box-shadow:0 10px 24px rgb(0 0 0/6%);
-  }
-  .expense-card:nth-child(1) {
-    background:0 0;
-  }
-  .expense-card h3 {
-    text-align:left;
-    margin:0 0 8px;
-    font-size:34px;
-    letter-spacing:1px;
-    align-self:flex-start;
-  }
-  .expense-list {
-    list-style:none;
-    padding:0;
-    display:flex;
-    flex-direction:column;
-    font-size:24px;
-  }
-  .expense-wrap {
-    grid-template-columns:1fr;
-    gap:0;
-    flex:1 1 auto;
-    min-height:0;
-  }
-  .expense-card {
-    height:100%;
-  }
-  .expense-list {
-    margin:14px 0 22px;
-    gap:2px;
-    flex:1 1 auto;
-    min-height:0;
-    overflow-y:auto;
-  }
-  .expense-list li {
-    display:grid;
-    grid-template-columns:46px 1fr auto;
-    gap:12px;
-    align-items:center;
-    padding:10px 0;
-    border-bottom:2px dashed rgb(35 35 35/30%);
-  }
-  .expense-list li:last-child {
-    border-bottom:0;
-  }
-  #costLayer .expense-list li:last-child {
-    border-bottom:2px dashed rgb(35 35 35/30%);
-  }
-  .expense-list li.expense-entry-negative {
-    color:#dc2626;
-  }
-  #costLayer .expense-list li.expense-entry-negative {
-    border-bottom-color:rgb(220 38 38/35%);
-  }
-  #costLayer .expense-list li.expense-entry-negative:last-child {
-    border-bottom:2px dashed rgb(220 38 38/35%);
-  }
 
-/*! DUP-006 冗余已注释（恢复：删掉本注释与下方原文即可）
-    位置: desktop 6 工资面板
-    选择器: .expense-list li
-.expense-list li{
-  display: grid;
-  grid-template-columns: 3fr 1fr;
-  gap: 16px;
-  align-items: baseline;
-}
-*/
-
-  .owe-mode-btn {
-    align-self:flex-end;
-    margin:4px 8px 0 0;
-    border:2px solid #202020;
-    border-radius:999px;
-    background:transparent;
-    font:inherit;
-    font-size:14px;
-    font-weight:700;
-    padding:3px 12px;
-    cursor:pointer;
-    color:#202020;
-  }
-  .owe-mode-btn:hover {
-    background:rgb(0 0 0/8%);
-  }
-  .salary-pay-mode-btn.is-cash {
-    background:rgb(255 248 220/95%);
-  }
-  .salary-pay-mode-btn.is-check {
-    background:rgb(232 245 255/95%);
-  }
-  .salary-pay-mode-btn.is-cash:hover {
-    background:rgb(255 242 200/95%);
-  }
-  .salary-pay-mode-btn.is-check:hover {
-    background:rgb(220 238 252/95%);
-  }
-  #expenseLayer .expense-card[hidden] {
-    display:none !important;
-  }
-  #expenseLayer .expense-card.salary-page-full {
-    background:#86ffafde;
-  }
-  #expenseLayer .salary-other-val {
-    color:#b5b5b5;
-    font-weight:inherit;
-    pointer-events:none;
-    user-select:none;
-    -webkit-user-select:none;
-    white-space:nowrap;
-  }
-  #expenseLayer .salary-table tbody td.salary-dual-cell .salary-dual-right:not(.editing) {
-    position:absolute;
-    display:inline-block;
-    width:auto;
-    min-width:0;
-    max-width:none;
-    margin:0;
-    padding:0;
-    white-space:nowrap;
-    z-index:2;
-  }
-  #expenseLayer .salary-table tbody td.salary-dual-cell .salary-dual-overlay:not(.editing) {
-    position:absolute;
-    inset:0;
-    width:auto;
-    min-width:0;
-    max-width:none;
-    margin:0;
-    opacity:0;
-    z-index:1;
-  }
-  #expenseLayer .salary-table tbody td.salary-dual-cell:has(.editable-cell.editing) .salary-other-val {
-    display:none;
-  }
-  #expenseLayer .salary-table th.salary-hd-total-cell {
-    position:relative;
-  }
-  #expenseLayer .salary-hd-combined,
-  #expenseLayer .salary-row-combined {
-    position:absolute;
-    color:#b5b5b5;
-    white-space:nowrap;
-    pointer-events:none;
-    user-select:none;
-    -webkit-user-select:none;
-  }
-  #expenseLayer .salary-hd-combined[hidden] {
-    display:none;
-  }
-  .expense-wrap.owe-mode .expense-card {
-    display:none;
-  }
-  .owe-view {
-    display:none;
-    flex-direction:column;
-    flex:1 1 auto;
-    min-height:0;
-    padding: 24px 28px 10px;
-  }
-  .expense-wrap.owe-mode .owe-view {
-    display:flex;
-  }
-  .owe-note-label {
-    font-size:18px;
-    font-weight:700;
-    color:rgb(32 32 32/70%);
-    text-align:left;
-    margin:0 0 4px;
-  }
-  .owe-note-area {
-    height:250px;
-    border:2px dashed rgb(32 32 32/35%);
-    border-radius:16px;
-    cursor:text;
-    margin-bottom:10px;
-    overflow:hidden;
-    flex:0 0 auto;
-    display:flex;
-  }
-  .owe-note-input {
-    width:100%;
-    height:100%;
-    border:0;
-    outline:0;
-    resize:none;
-    background:transparent;
-    font:inherit;
-    font-size:18px;
-    padding:10px 14px;
-    box-sizing:border-box;
-    display:block;
-  }
-  .owe-status-clean {
-    border:2px solid #202020;
-    border-radius:999px;
-    background:transparent;
-    font:inherit;
-    font-size:13px;
-    font-weight:700;
-    padding:2px 14px;
-    cursor:pointer;
-    color:#202020;
-  }
-  .owe-status-clean:hover {
-    background:rgb(0 0 0/8%);
-  }
-  .owe-status {
-    font-size:13px;
-    font-weight:700;
-    color:#15803d;
-    white-space:nowrap;
-  }
-  .owe-actions {
-    display:flex;
-    justify-content:center;
-    gap:12px;
-    padding:10px 0 0;
-  }
-  .owe-footer {
-    margin-top:auto;
-    padding-top:10px;
-  }
-  .owe-line {
-    margin:10px 0 6px;
-  }
-  .owe-action-btn {
-    border:2px solid #202020;
-    border-radius:999px;
-    background:#e5e5e5;
-    font:inherit;
-    font-size:16px;
-    font-weight:700;
-    padding:6px 22px;
-    cursor:pointer;
-    color:#202020;
-  }
-  .owe-action-btn.primary {
-    background:#16a34a;
-    border-color:#16a34a;
-    color:#fff;
-  }
-  .owe-view .footer-row.grand-total {
-    display:grid;
-    grid-template-columns:24% 25% 25% 26%;
-    align-items:center;
-    font-size:24px;
-    font-weight:700;
-    color:red;
-    padding:10px 0 0;
-  }
-  .owe-view .footer-row.grand-total>span:first-child {
-    text-align:left;
-  }
-  .owe-view .footer-row.grand-total>span:last-child {
-    text-align:right;
-    font-variant-numeric:tabular-nums;
-  }
-  .owe-table,
-  .owe-table tbody {
-    flex:0 0 auto;
-    min-height:0;
-  }
-  .owe-table tbody tr, #expenseLayer .owe-table tbody tr {
+.owe-table tbody tr {
   flex: 0 0 auto;
   min-height: 50px;
 }
 
 /* #endregion */
+
+/* #endregion */
 /* #region 7 收支面板 */
   .body {
     --panel-bg:var(--bg-body);
+  }
+  .others-panel .title-rule {
+    width:100%;
   }
   .tr-table tbody tr.tr-row-costTotal {
     color:#6b55cf;
@@ -2632,21 +3320,21 @@
   .panel-month-controls .pz-date-toggle {
     cursor:pointer;
   }
-  .panel-month-controls .pz-date-selects, #pzBottomControls .pz-date-selects {
-  display: none;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-}
-  .panel-month-controls .pz-date-selects .pz-picker-btn, #pzBottomControls .pz-date-selects .pz-picker-btn,.panel-month-controls .pz-date-selects .pz-picker-btn {
-  width: auto;
-  min-width: 0;
-  padding: 0 20px;
-}
-  .panel-month-controls .panel-month-month-menu, .panel-month-controls .panel-month-month-menu {
-  max-height: none;
-  overflow-y: visible;
-}
+  .panel-month-controls .pz-date-selects {
+    display:none;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+  }
+  .panel-month-controls .pz-date-selects .pz-picker-btn {
+    width:auto;
+    min-width:0;
+    padding:0 20px;
+  }
+  .panel-month-controls .panel-month-month-menu {
+    max-height:none;
+    overflow-y:visible;
+  }
   #pzBottomControls.expanded .pz-date-toggle,
   .panel-month-controls.expanded .pz-date-toggle {
     display:none;
@@ -2704,10 +3392,11 @@
     white-space:normal;
     overflow:visible;
   }
-  #pzBottomControls .pz-picker-option.active,.panel-month-controls .pz-picker-option.active, .tr-custom-layout-btn.active, .quick-date-picker-option.active,.quick-date-picker-option:hover, .quick-date-picker-option.active,.quick-date-picker-option:hover {
-  background: #202020;
-  color: #fff;
-}
+  #pzBottomControls .pz-picker-option.active,
+  .panel-month-controls .pz-picker-option.active {
+    background:#202020;
+    color:#fff;
+  }
   .panel-month-controls .pz-picker-option.panel-year-create {
     position:sticky;
     bottom:-8px;
@@ -2715,6 +3404,11 @@
     border-top:2px dashed rgb(0 0 0/25%);
     border-radius:0 0 12px 12px;
     background:rgb(255 255 255/98%);
+    white-space:nowrap;
+  }
+  .pz-data-row span {
+    overflow:hidden;
+    text-overflow:ellipsis;
     white-space:nowrap;
   }
   #pzBottomControls {
@@ -2814,6 +3508,12 @@
   }
   #pzBottomControls .pz-date-toggle {
     cursor:pointer;
+  }
+  #pzBottomControls .pz-date-selects {
+    display:none;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
   }
   #pzBottomControls .pz-picker {
     position:relative;
@@ -3064,10 +3764,10 @@
     margin-top:2px;
     padding:0 2px;
   }
-  .pz-toolbar>.panel-header, #printControls #printMonthField select,#printControls #printYearField select {
-  flex: 1 1 auto;
-  min-width: 0;
-}
+  .pz-toolbar>.panel-header {
+    flex:1 1 auto;
+    min-width:0;
+  }
   /* Panel Z 头部统一（仅桌面端；移动端保持原样） */
   @media (min-width:481px) {
     .pz-toolbar {
@@ -3264,22 +3964,22 @@
   }
 /* #endregion */
 /* #region 10 打印 */
-  .print-panel, .total-report-panel {
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  max-height: none;
-  min-height: 0;
-  margin-top: 0;
-  background: var(--panel-bg, transparent);
-  box-shadow: 0 20px 50px rgb(0 0 0/12%);
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-  position: relative;
-  overflow: hidden;
-}
+  .print-panel {
+    width:100%;
+    height:100%;
+    max-width:none;
+    max-height:none;
+    min-height:0;
+    margin-top:0;
+    background:var(--panel-bg, transparent);
+    box-shadow:0 20px 50px rgb(0 0 0/12%);
+    padding:12px;
+    display:flex;
+    flex-direction:column;
+    box-sizing:border-box;
+    position:relative;
+    overflow:hidden;
+  }
   .print-panel {
     --panel-bg:var(--bg-print);
   }
@@ -3301,10 +4001,21 @@
     margin-bottom:0;
     flex-shrink:0;
   }
-  .preview-check-grid, .preview-salary-wrap {
-  min-height: 0;
-  overflow: hidden;
-}
+  .preview-check-grid {
+    min-height:0;
+    overflow:hidden;
+  }
+  .preview-check-grid,
+  .preview-day-box.portrait,
+  .preview-delivery-grid,
+  .preview-salary-wrap {
+    display:flex;
+    flex-direction:column;
+  }
+  .preview-salary-wrap {
+    min-height:0;
+    overflow:hidden;
+  }
   .preview-bottom-row,
   .preview-check-row {
     display:flex;
@@ -3325,27 +4036,40 @@
     grid-template-columns:auto 1fr;
     align-items:center;
   }
+  .preview-day-box.portrait {
+    align-items:center;
+    justify-content:center;
+  }
   .preview-check-cell .date,
   .preview-day-box .day {
     opacity:.82;
     text-align:left;
     white-space:nowrap;
   }
-  .preview-check-cell .date, .preview-check-cell .amt {
-  overflow: hidden;
-  text-overflow: clip;
-}
+  .preview-check-cell .date {
+    overflow:hidden;
+    text-overflow:clip;
+  }
   .preview-check-cell .amt,
   .preview-day-box .amt {
     text-align:center;
     font-weight:900;
     white-space:nowrap;
   }
+  .preview-check-cell .amt {
+    overflow:hidden;
+    text-overflow:clip;
+  }
   .preview-day-box.portrait .amt,
   .preview-day-box.portrait .day {
     width:100%;
     text-align:center;
     line-height:1;
+  }
+  .preview-day-box .amt,
+  .preview-day-box .day {
+    overflow:visible;
+    text-overflow:clip;
   }
   .preview-check-grid {
     flex-wrap:nowrap;
@@ -3439,22 +4163,22 @@
     visibility:hidden;
     border-color:transparent;
   }
-  .panel-month-controls .pz-date-selects .print-field, #pzBottomControls .pz-date-selects .print-field,.panel-month-controls .pz-date-selects .print-field {
-  width: auto;
-  min-width: 0;
-}
-  .panel-month-controls .print-field, #pzBottomControls .print-field {
-  display: flex;
-  align-items: center;
-  gap: 0;
-  flex: 0 0 auto;
-  width: 120px;
-  position: relative;
-}
-  .print-panel .panel-title, .total-report-panel .panel-title {
-  font-size: 34px;
-  margin: 0;
-}
+  .panel-month-controls .pz-date-selects .print-field {
+    width:auto;
+    min-width:0;
+  }
+  .panel-month-controls .print-field {
+    display:flex;
+    align-items:center;
+    gap:0;
+    flex:0 0 auto;
+    width:120px;
+    position:relative;
+  }
+  .print-panel .panel-title {
+    font-size:34px;
+    margin:0;
+  }
   .print-panel .print-top-controls-row {
     --print-control-btn-width:72px;
     --print-control-btn-height:32px;
@@ -3537,13 +4261,13 @@
     flex:0 0 auto;
     padding:0 2px;
   }
-  .tr-print-settings-actions, .tr-custom-selector-manage-slot {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-left: auto;
-  flex: 0 0 auto;
-}
+  .tr-print-settings-actions {
+    display:inline-flex;
+    align-items:center;
+    gap:4px;
+    margin-left:auto;
+    flex:0 0 auto;
+  }
   .tr-custom-selector-panel.is-print-settings .tr-custom-template-btn.is-print-enabled {
     box-shadow:0 0 0 2px rgb(34 197 94/55%);
   }
@@ -3599,47 +4323,89 @@
     background:linear-gradient(135deg,#fff7ed,#fdba74);
     color:#9a3412;
   }
-  .tr-custom-print-table th.tr-year-col.tr-tone-1,.tr-custom-table th.tr-year-col.tr-tone-1, .tr-custom-print-table th.tr-month-hd.m-1,.tr-custom-table th.tr-month-hd.m-1 {
-  background: linear-gradient(135deg,#8aff86 0,#ddff62 100%);
-  color: #111;
-}
-  .tr-custom-print-table th.tr-year-col.tr-tone-2,.tr-custom-table th.tr-year-col.tr-tone-2, .tr-custom-print-table th.tr-month-hd.m-2,.tr-custom-table th.tr-month-hd.m-2 {
-  background: linear-gradient(135deg,#e0f2fe,#7dd3fc);
-  color: #111;
-}
-  .tr-custom-print-table th.tr-year-col.tr-tone-3,.tr-custom-table th.tr-year-col.tr-tone-3, .tr-custom-print-table th.tr-month-hd.m-3,.tr-custom-table th.tr-month-hd.m-3 {
-  background: linear-gradient(135deg,#fef9c3,#facc15);
-  color: #111;
-}
+  .tr-custom-print-table th.tr-year-col.tr-tone-1,
+  .tr-custom-table th.tr-year-col.tr-tone-1 {
+    background:linear-gradient(135deg,#8aff86 0,#ddff62 100%);
+    color:#111;
+  }
+  .tr-custom-print-table th.tr-year-col.tr-tone-2,
+  .tr-custom-table th.tr-year-col.tr-tone-2 {
+    background:linear-gradient(135deg,#e0f2fe,#7dd3fc);
+    color:#111;
+  }
+  .tr-custom-print-table th.tr-year-col.tr-tone-3,
+  .tr-custom-table th.tr-year-col.tr-tone-3 {
+    background:linear-gradient(135deg,#fef9c3,#facc15);
+    color:#111;
+  }
   .tr-custom-print-table th.tr-year-col.tr-tone-4,
   .tr-custom-table th.tr-year-col.tr-tone-4 {
     background:linear-gradient(135deg,#fde68a,#fb923c);
     color:#111;
   }
-  .tr-custom-print-table th.tr-year-col.tr-tone-5,.tr-custom-table th.tr-year-col.tr-tone-5, .tr-custom-print-table th.tr-month-hd.m-5,.tr-custom-table th.tr-month-hd.m-5 {
-  background: linear-gradient(135deg,#fae8ff,#d946ef);
-  color: #111;
-}
-  .tr-custom-print-table th.tr-year-col.tr-tone-6,.tr-custom-table th.tr-year-col.tr-tone-6, .tr-custom-print-table th.tr-month-hd.m-6,.tr-custom-table th.tr-month-hd.m-6 {
-  background: linear-gradient(135deg,#ffedd5,#fb923c);
-  color: #111;
-}
-  .tr-custom-print-table th.tr-year-col.tr-tone-7,.tr-custom-table th.tr-year-col.tr-tone-7, .tr-custom-print-table th.tr-month-hd.m-7,.tr-custom-table th.tr-month-hd.m-7 {
-  background: linear-gradient(135deg,#e0e7ff,#6366f1);
-  color: #111;
-}
-  .tr-custom-print-table th.tr-year-col.tr-tone-8,.tr-custom-table th.tr-year-col.tr-tone-8, .tr-custom-print-table th.tr-month-hd.m-8,.tr-custom-table th.tr-month-hd.m-8 {
-  background: linear-gradient(135deg,#2af598 0,#009efd 100%);
-  color: #111;
-}
+  .tr-custom-print-table th.tr-year-col.tr-tone-5,
+  .tr-custom-table th.tr-year-col.tr-tone-5 {
+    background:linear-gradient(135deg,#fae8ff,#d946ef);
+    color:#111;
+  }
+  .tr-custom-print-table th.tr-year-col.tr-tone-6,
+  .tr-custom-table th.tr-year-col.tr-tone-6 {
+    background:linear-gradient(135deg,#ffedd5,#fb923c);
+    color:#111;
+  }
+  .tr-custom-print-table th.tr-year-col.tr-tone-7,
+  .tr-custom-table th.tr-year-col.tr-tone-7 {
+    background:linear-gradient(135deg,#e0e7ff,#6366f1);
+    color:#111;
+  }
+  .tr-custom-print-table th.tr-year-col.tr-tone-8,
+  .tr-custom-table th.tr-year-col.tr-tone-8 {
+    background:linear-gradient(135deg,#2af598 0,#009efd 100%);
+    color:#111;
+  }
   .tr-custom-print-table th.tr-year-col.tr-tone-9,
   .tr-custom-table th.tr-year-col.tr-tone-9 {
     background:linear-gradient(135deg,#fffefb,#ff6fe3);
     color:#111;
   }
+  .tr-custom-print-table th.tr-month-hd.m-1,
+  .tr-custom-table th.tr-month-hd.m-1 {
+    background:linear-gradient(135deg,#8aff86 0,#ddff62 100%);
+    color:#111;
+  }
+  .tr-custom-print-table th.tr-month-hd.m-2,
+  .tr-custom-table th.tr-month-hd.m-2 {
+    background:linear-gradient(135deg,#e0f2fe,#7dd3fc);
+    color:#111;
+  }
+  .tr-custom-print-table th.tr-month-hd.m-3,
+  .tr-custom-table th.tr-month-hd.m-3 {
+    background:linear-gradient(135deg,#fef9c3,#facc15);
+    color:#111;
+  }
   .tr-custom-print-table th.tr-month-hd.m-4,
   .tr-custom-table th.tr-month-hd.m-4 {
     background:linear-gradient(135deg,#dcfce7,#4ade80);
+    color:#111;
+  }
+  .tr-custom-print-table th.tr-month-hd.m-5,
+  .tr-custom-table th.tr-month-hd.m-5 {
+    background:linear-gradient(135deg,#fae8ff,#d946ef);
+    color:#111;
+  }
+  .tr-custom-print-table th.tr-month-hd.m-6,
+  .tr-custom-table th.tr-month-hd.m-6 {
+    background:linear-gradient(135deg,#ffedd5,#fb923c);
+    color:#111;
+  }
+  .tr-custom-print-table th.tr-month-hd.m-7,
+  .tr-custom-table th.tr-month-hd.m-7 {
+    background:linear-gradient(135deg,#e0e7ff,#6366f1);
+    color:#111;
+  }
+  .tr-custom-print-table th.tr-month-hd.m-8,
+  .tr-custom-table th.tr-month-hd.m-8 {
+    background:linear-gradient(135deg,#2af598 0,#009efd 100%);
     color:#111;
   }
   .tr-custom-print-table th.tr-month-hd.m-9,
@@ -3765,6 +4531,11 @@
     margin:0;
     white-space:nowrap;
   }
+  #printControls #printMonthField select,
+  #printControls #printYearField select {
+    flex:1 1 auto;
+    min-width:0;
+  }
   #printControls,
   #printControls[data-mode=year] {
     justify-content:flex-start;
@@ -3864,6 +4635,11 @@
   .print-content-btn.p-all.active {
     background:linear-gradient(135deg,#d8ffe8,#8ff0b3 70%);
     box-shadow:0 0 6px rgb(143 240 179/95%),0 0 14px rgb(143 240 179/75%),0 0 28px rgb(216 255 232/42%),0 10px 20px rgb(0 0 0/14%);
+  }
+  .print-content-btn.p-module {
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
   }
   .print-field {
     display:grid;
@@ -4150,8 +4926,32 @@
     letter-spacing:.5px;
     box-shadow:0 1px 3px rgb(0 0 0/20%);
   }
+  #pzBottomControls .print-field {
+    display:flex;
+    align-items:center;
+    gap:0;
+    flex:0 0 auto;
+    width:120px;
+    position:relative;
+  }
 /* #endregion */
 /* #region 11 总报表 */
+  .total-report-panel {
+    width:100%;
+    height:100%;
+    max-width:none;
+    max-height:none;
+    min-height:0;
+    margin-top:0;
+    background:var(--panel-bg, transparent);
+    box-shadow:0 20px 50px rgb(0 0 0/12%);
+    padding:12px;
+    display:flex;
+    flex-direction:column;
+    box-sizing:border-box;
+    position:relative;
+    overflow:hidden;
+  }
   .total-report-panel {
     --panel-bg:var(--bg-report);
   }
@@ -4330,16 +5130,19 @@
     padding:0 12px;
     font-size:13px;
   }
-  .tr-inline-controls .tr-year-filter .tr-year-filter-btn:focus-visible,.tr-inline-controls .tr-year-filter .tr-year-filter-btn:hover,.tr-year-filter .tr-year-filter-btn:focus-visible,.tr-year-filter .tr-year-filter-btn:hover, .inv-action-btn:focus-visible,.inv-action-btn:hover, .inv-detail-btn:focus-visible,.inv-detail-btn:hover, .inv-stock-btn:focus-visible,.inv-stock-btn:hover, .inv-new-cancel:focus-visible,.inv-new-cancel:hover,.inv-new-ok:focus-visible,.inv-new-ok:hover, .inv-edit-cancel:focus-visible,.inv-edit-cancel:hover,.inv-edit-manual:focus-visible,.inv-edit-manual:hover,.inv-edit-save:focus-visible,.inv-edit-save:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 16px rgb(95 34 81/16%);
-  outline: 0;
-  filter: brightness(1.05);
-}
-  .tr-inline-controls .tr-year-filter .tr-year-filter-btn.active, .tr-inline-controls .tr-year-filter .tr-year-filter-btn.active {
-  transform: translateY(-2px);
-  filter: brightness(1.08) saturate(1.35);
-}
+  .tr-inline-controls .tr-year-filter .tr-year-filter-btn:focus-visible,
+  .tr-inline-controls .tr-year-filter .tr-year-filter-btn:hover,
+  .tr-year-filter .tr-year-filter-btn:focus-visible,
+  .tr-year-filter .tr-year-filter-btn:hover {
+    transform:translateY(-2px);
+    box-shadow:0 12px 16px rgb(95 34 81/16%);
+    outline:0;
+    filter:brightness(1.05);
+  }
+  .tr-inline-controls .tr-year-filter .tr-year-filter-btn.active {
+    transform:translateY(-2px);
+    filter:brightness(1.08) saturate(1.35);
+  }
   .tr-inline-controls .tr-year-filter .tr-year-filter-btn.active:focus-visible,
   .tr-inline-controls .tr-year-filter .tr-year-filter-btn.active:hover {
     transform:translateY(-3px) scale(1.02);
@@ -4609,10 +5412,10 @@
     background:linear-gradient(135deg,#ede9fe,#c4b5fd);
     color:#111;
   }
-  .tr-table tbody td:not(:first-child,:last-child), #totalReportLayer .total-report-content.tr-mode-all .tr-table.tr-mobile-transposed tbody td:not(:first-child):not(:last-child),#totalReportLayer .total-report-content.tr-mode-year .tr-table.tr-mobile-transposed tbody td:not(:first-child):not(:last-child) {
-  background: 0 0;
-  color: #000;
-}
+  .tr-table tbody td:not(:first-child,:last-child) {
+    background:0 0;
+    color:#000;
+  }
   .tr-table tbody td:not(:first-child,:last-child).tr-v-in-neg,
   .tr-table tbody td:not(:first-child,:last-child).tr-v-out-neg {
     color:#d63031;
@@ -4757,11 +5560,12 @@
     position:relative;
     padding:0;
   }
-  .tr-custom-table .tr-custom-sum-cell,.tr-custom-table tfoot td:first-child, #totalReportLayer .tr-custom-table .tr-custom-sum-cell,#totalReportLayer .tr-custom-table tfoot td:first-child {
-  white-space: nowrap;
-  overflow: visible;
-  text-overflow: clip;
-}
+  .tr-custom-table .tr-custom-sum-cell,
+  .tr-custom-table tfoot td:first-child {
+    white-space:nowrap;
+    overflow:visible;
+    text-overflow:clip;
+  }
   .tr-custom-page {
     min-height:100%;
     height:100%;
@@ -4778,20 +5582,33 @@
     gap:6px;
     flex-shrink:0;
   }
-  .tr-custom-selector-panel, .tr-custom-action-panel,.tr-custom-insert-panel,.tr-custom-layout-panel,.tr-custom-size-panel {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  flex-wrap: wrap;
-  padding: 2px 6px;
-  border: 2px solid #202020;
-  border-radius: 14px;
-  box-sizing: border-box;
-}
+  .tr-custom-selector-panel {
+    display:flex;
+    align-items:center;
+    gap:5px;
+    flex-wrap:wrap;
+    padding:2px 6px;
+    border:2px solid #202020;
+    border-radius:14px;
+    box-sizing:border-box;
+  }
   .tr-custom-insert-panel,
   .tr-custom-layout-panel,
   .tr-custom-size-panel {
     flex:0 0 auto;
+  }
+  .tr-custom-action-panel,
+  .tr-custom-insert-panel,
+  .tr-custom-layout-panel,
+  .tr-custom-size-panel {
+    display:flex;
+    align-items:center;
+    gap:5px;
+    flex-wrap:wrap;
+    padding:2px 6px;
+    border:2px solid #202020;
+    border-radius:14px;
+    box-sizing:border-box;
   }
   .tr-custom-template-group {
     display:flex;
@@ -4816,6 +5633,13 @@
     min-width:0;
     flex:0 1 auto;
   }
+  .tr-custom-selector-manage-slot {
+    margin-left:auto;
+    flex:0 0 auto;
+    display:inline-flex;
+    align-items:center;
+    gap:4px;
+  }
   .tr-custom-selector-panel .tr-custom-manage-panel {
     padding:0;
     border:0;
@@ -4836,10 +5660,10 @@
     background:linear-gradient(135deg,#bae6fd,#7dd3fc);
     filter:brightness(1.04) saturate(1.1);
   }
-  .tr-custom-kind-btn[data-selector-kind=module].active, .tr-module-total-toggle.active, .tr-custom-action-btn.primary,.tr-custom-fill-btn.primary {
-  background: linear-gradient(135deg,#d8ffe8,#8ff0b3);
-  filter: brightness(1.06) saturate(1.18);
-}
+  .tr-custom-kind-btn[data-selector-kind=module].active {
+    background:linear-gradient(135deg,#d8ffe8,#8ff0b3);
+    filter:brightness(1.06) saturate(1.18);
+  }
   .tr-custom-selector-items .tr-custom-template-btn[data-template-id]:not(.active,.pending) {
     background:linear-gradient(135deg,#e0f2fe,#7dd3fc);
     filter:none;
@@ -4910,13 +5734,13 @@
   .tr-custom-toolbar.tr-workspace-table .tr-module-tools-toolbar {
     display:none;
   }
-  .tr-module-tools-toolbar, .tr-custom-tools-toolbar {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-}
+  .tr-module-tools-toolbar {
+    flex:1 1 auto;
+    min-width:0;
+    display:flex;
+    align-items:center;
+    justify-content:flex-end;
+  }
   .tr-module-create-panel,
   .tr-module-total-panel {
     display:flex;
@@ -4952,6 +5776,10 @@
     font-weight:900;
     cursor:pointer;
     box-sizing:border-box;
+  }
+  .tr-module-total-toggle.active {
+    background:linear-gradient(135deg,#d8ffe8,#8ff0b3);
+    filter:brightness(1.06) saturate(1.18);
   }
   .tr-module-total-panel.is-var-expanded {
     flex-wrap:wrap;
@@ -5039,6 +5867,12 @@
     box-shadow:0 0 0 2px #bbf7d0,0 2px 8px rgb(22 101 52/38%);
     transform:scale(1.1);
   }
+  .tr-module-var-cell-btn:focus-visible,
+  .tr-module-var-cell-btn:hover {
+    transform:translateY(-2px);
+    box-shadow:0 12px 16px rgb(95 34 81/16%);
+    outline:0;
+  }
   .tr-module-var-cell-btn.active:focus-visible,
   .tr-module-var-cell-btn.active:hover {
     transform:scale(1.1) translateY(-2px);
@@ -5094,12 +5928,13 @@
     width:72px;
     min-width:60px;
   }
-  .tr-module-var-editor-field-label,.tr-module-var-month-item label, .tr-custom-status, .tr-custom-size-label {
-  font-size: 12px;
-  font-weight: 800;
-  color: #334155;
-  white-space: nowrap;
-}
+  .tr-module-var-editor-field-label,
+  .tr-module-var-month-item label {
+    font-size:12px;
+    font-weight:800;
+    color:#334155;
+    white-space:nowrap;
+  }
   .tr-module-var-month-item label {
     font-size:9px;
     text-align:center;
@@ -5219,10 +6054,10 @@
     z-index:30;
     white-space:nowrap;
   }
-  .tr-module-save-toast.show, .quick-toast.show, .quick-z-panel .quick-toast.show {
-  opacity: 1;
-  transform: translate(-50%,-50%) scale(1);
-}
+  .tr-module-save-toast.show {
+    opacity:1;
+    transform:translate(-50%,-50%) scale(1);
+  }
   .tr-module-bounds-scale-host {
     position:relative;
     flex:0 0 auto;
@@ -5364,13 +6199,13 @@
   .tr-module-preview-grid .tr-custom-editable:hover {
     background:rgb(15 23 42/6%);
   }
-  .tr-module-preview-grid .tr-custom-editable.editing, .tr-custom-editable.editing {
-  background: rgb(255 255 255/95%);
-  box-shadow: inset 0 0 0 2px #202020;
-  white-space: nowrap;
-  overflow: visible;
-  text-overflow: clip;
-}
+  .tr-module-preview-grid .tr-custom-editable.editing {
+    background:rgb(255 255 255/95%);
+    box-shadow:inset 0 0 0 2px #202020;
+    white-space:nowrap;
+    overflow:visible;
+    text-overflow:clip;
+  }
   .tr-module-preview-grid .tr-custom-editable,
   .tr-module-preview-grid .tr-module-data-cell,
   .tr-module-preview-grid .tr-module-label-cell,
@@ -5454,6 +6289,13 @@
     border-radius:14px;
     box-sizing:border-box;
     background:linear-gradient(135deg,#f1f5f9,#cbd5e1 72%);
+  }
+  .tr-custom-tools-toolbar {
+    display:flex;
+    align-items:center;
+    justify-content:flex-end;
+    flex:1 1 auto;
+    min-width:0;
   }
   .tr-custom-expanded-controls,
   .tr-custom-tools-cluster {
@@ -5562,6 +6404,10 @@
     min-width:34px;
     padding:0 8px;
   }
+  .tr-custom-layout-btn.active {
+    background:#202020;
+    color:#fff;
+  }
   .tr-custom-insert-panel {
     background:linear-gradient(135deg,#ecfdf5,#6ee7b7 72%);
   }
@@ -5657,6 +6503,12 @@
     flex:1 1 100%;
     width:100%;
   }
+  .tr-custom-status {
+    font-size:12px;
+    font-weight:800;
+    color:#334155;
+    white-space:nowrap;
+  }
   #trCustomStatusText,
   .tr-custom-status-row .tr-custom-status {
     margin-left:6px;
@@ -5705,6 +6557,11 @@
     justify-content:center;
     font-size:11px;
   }
+  .tr-custom-action-btn.primary,
+  .tr-custom-fill-btn.primary {
+    background:linear-gradient(135deg,#d8ffe8,#8ff0b3);
+    filter:brightness(1.06) saturate(1.18);
+  }
   .tr-custom-size-input {
     width:40px;
     height:26px;
@@ -5719,6 +6576,12 @@
     text-align:center;
     box-sizing:border-box;
     outline:0;
+  }
+  .tr-custom-size-label {
+    font-size:12px;
+    font-weight:800;
+    color:#334155;
+    white-space:nowrap;
   }
   .tr-custom-table-wrap {
     flex:1;
@@ -5754,6 +6617,22 @@
   }
   .tr-custom-editable:hover {
     background:rgb(15 23 42/6%);
+  }
+  .tr-custom-editable.editing {
+    background:rgb(255 255 255/95%);
+    box-shadow:inset 0 0 0 2px #202020;
+    white-space:nowrap;
+    overflow:visible;
+    text-overflow:clip;
+  }
+  .total-report-panel .panel-title {
+    font-size:34px;
+    margin:0;
+  }
+  .total-report-panel .title-rule {
+    margin-bottom:20px;
+    margin-top:15px;
+    flex-shrink:0;
   }
   .report-stack {
     gap:6px;
@@ -5922,10 +6801,10 @@
     overflow:hidden;
     text-overflow:clip;
   }
-  .report-summary-item.total, .inv-new-form .inv-new-input:focus {
-  background: #fff;
-  border-color: #000;
-}
+  .report-summary-item.total {
+    background:#fff;
+    border-color:#000;
+  }
   .report-summary-item.positive .value {
     color:#111;
   }
@@ -6020,6 +6899,11 @@
     font-size:14px;
     color:#666;
   }
+  .inventory-panel .title-rule {
+    margin-bottom:20px;
+    margin-top:15px;
+    flex-shrink:0;
+  }
   .inv-actions {
     display:flex;
     gap:12px;
@@ -6042,6 +6926,13 @@
     align-items:center;
     justify-content:center;
     cursor:pointer;
+  }
+  .inv-action-btn:focus-visible,
+  .inv-action-btn:hover {
+    transform:translateY(-2px);
+    box-shadow:0 12px 16px rgb(95 34 81/16%);
+    outline:0;
+    filter:brightness(1.05);
   }
   .inv-action-btn:active {
     transform:translateY(-2px);
@@ -6073,14 +6964,14 @@
     gap:20px;
     flex-shrink:0;
   }
-  .inv-stock-box.inv-record-in, .inv-edit-box.inv-edit-in {
-  background: linear-gradient(180deg,#d4ffd4,#b8f5b8);
-  border: 2px solid #20ff02;
-}
-  .inv-stock-box.inv-record-out, .inv-edit-box.inv-edit-out {
-  background: linear-gradient(180deg,#ab69ffeb,#9a7cff);
-  border: 2px solid #2f00ff;
-}
+  .inv-stock-box.inv-record-in {
+    background:linear-gradient(180deg,#d4ffd4,#b8f5b8);
+    border:2px solid #20ff02;
+  }
+  .inv-stock-box.inv-record-out {
+    background:linear-gradient(180deg,#ab69ffeb,#9a7cff);
+    border:2px solid #2f00ff;
+  }
   .inv-stock-box.inv-record-panelz {
     background:var(--bg-pz);
     border:2px solid #9061ff;
@@ -6206,6 +7097,10 @@
     overflow-x:auto;
     overflow-y:hidden;
   }
+  .inv-full-col {
+    display:flex;
+    flex-direction:column;
+  }
   .inv-full-head {
     min-height:38px;
     padding:4px 5px;
@@ -6321,6 +7216,13 @@
     box-shadow:0 4px 10px rgb(37 44 73/10%);
     transition:transform .16s ease,box-shadow .16s ease,filter .16s ease;
   }
+  .inv-detail-btn:focus-visible,
+  .inv-detail-btn:hover {
+    transform:translateY(-2px);
+    box-shadow:0 12px 16px rgb(95 34 81/16%);
+    outline:0;
+    filter:brightness(1.05);
+  }
   .inv-detail-panel {
     display:flex;
     flex-wrap:wrap;
@@ -6356,6 +7258,13 @@
     cursor:pointer;
     box-shadow:0 4px 10px rgb(37 44 73/10%);
   }
+  .inv-stock-btn:focus-visible,
+  .inv-stock-btn:hover {
+    transform:translateY(-2px);
+    box-shadow:0 12px 16px rgb(95 34 81/16%);
+    outline:0;
+    filter:brightness(1.05);
+  }
   .inv-qty {
     font-variant-numeric:tabular-nums;
   }
@@ -6384,12 +7293,13 @@
   .inv-cat-pink {
     background:linear-gradient(135deg,#fce7f3,#f9a8d4);
   }
-  .inv-stock-records,.inv-viewport, #detailLayer .detail-panel-grid, #othersLayer .expense-wrap,#costLayer .expense-wrap {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
+  .inv-stock-records,
+  .inv-viewport {
+    flex:1;
+    min-height:0;
+    display:flex;
+    flex-direction:column;
+  }
   .inv-viewport {
     position:relative;
   }
@@ -6459,11 +7369,15 @@
     outline:0;
     box-sizing:border-box;
   }
-  .inv-color-dots, #importLayer .colhead .actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
+  .inv-new-form .inv-new-input:focus {
+    border-color:#000;
+    background:#fff;
+  }
+  .inv-color-dots {
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
   .inv-dot {
     width:26px;
     height:26px;
@@ -6518,6 +7432,15 @@
   .inv-new-ok {
     background:linear-gradient(135deg,#8aff86 0,#ddff62 100%);
   }
+  .inv-new-cancel:focus-visible,
+  .inv-new-cancel:hover,
+  .inv-new-ok:focus-visible,
+  .inv-new-ok:hover {
+    transform:translateY(-2px);
+    box-shadow:0 12px 16px rgb(95 34 81/16%);
+    outline:0;
+    filter:brightness(1.05);
+  }
   .inv-edit-box .inv-settings-qty,
   .inv-edit-box .inv-settings-unit {
     width:40px;
@@ -6538,6 +7461,14 @@
     width:99%;
     height:auto;
     max-height:100%;
+  }
+  .inv-edit-box.inv-edit-in {
+    background:linear-gradient(180deg,#d4ffd4,#b8f5b8);
+    border:2px solid #20ff02;
+  }
+  .inv-edit-box.inv-edit-out {
+    background:linear-gradient(180deg,#ab69ffeb,#9a7cff);
+    border:2px solid #2f00ff;
   }
   .inv-edit-head {
     display:flex;
@@ -6590,6 +7521,17 @@
   }
   .inv-edit-cancel {
     background:linear-gradient(135deg,#f1f5f9,#cbd5e1);
+  }
+  .inv-edit-cancel:focus-visible,
+  .inv-edit-cancel:hover,
+  .inv-edit-manual:focus-visible,
+  .inv-edit-manual:hover,
+  .inv-edit-save:focus-visible,
+  .inv-edit-save:hover {
+    transform:translateY(-2px);
+    box-shadow:0 12px 16px rgb(95 34 81/16%);
+    outline:0;
+    filter:brightness(1.05);
   }
   .inv-settings-overlay {
     position:fixed;
@@ -6678,22 +7620,31 @@
     gap:14px;
     margin-left:auto;
   }
-  .inv-settings-cancel,.inv-settings-ok, .confirm-actions button {
-  min-width: 86px;
-  height: 38px;
-  border: 2.5px solid #202020;
-  border-radius: 999px;
-  font: inherit;
-  font-size: 16px;
-  font-weight: 900;
-  cursor: pointer;
-  transition: transform .18s ease,box-shadow .18s ease;
-}
+  .inv-settings-cancel,
+  .inv-settings-ok {
+    min-width:86px;
+    height:38px;
+    border:2.5px solid #202020;
+    border-radius:999px;
+    font:inherit;
+    font-size:16px;
+    font-weight:900;
+    cursor:pointer;
+    transition:transform .18s ease,box-shadow .18s ease;
+  }
   .inv-settings-ok {
     background:linear-gradient(135deg,#8aff86 0,#ddff62 100%);
   }
   .inv-settings-cancel {
     background:linear-gradient(135deg,#f1f5f9,#cbd5e1);
+  }
+  .inv-settings-cancel:focus-visible,
+  .inv-settings-cancel:hover,
+  .inv-settings-ok:focus-visible,
+  .inv-settings-ok:hover {
+    transform:translateY(-2px);
+    box-shadow:0 12px 16px rgb(95 34 81/16%);
+    outline:0;
   }
   @media (min-width:481px) {
     .inv-stock-list,
@@ -6724,18 +7675,22 @@
     .inv-settings-box {
       width:99%;
     }
-    .inv-full-col .inv-full-cell, .pz-data-row span:nth-child(2) .pz-editable,.pz-data-row span:nth-child(7) .pz-editable {
-  padding-left: 0;
-  padding-right: 0;
-}
+    .inv-full-col .inv-full-cell {
+      padding-left:0;
+      padding-right:0;
+    }
     .inv-full-col .inv-full-cell .inv-stock-btn {
       width:64px;
       justify-content:center;
     }
-    .inv-edit-overlay, .inv-detail-pop {
-  align-items: flex-start;
-  padding-top: 18vh;
-}
+    .inv-edit-overlay {
+      align-items:flex-start;
+      padding-top:18vh;
+    }
+    .inv-detail-pop {
+      align-items:flex-start;
+      padding-top:18vh;
+    }
     .inv-detail-grid {
       display:flex;
       flex-direction:column;
@@ -6750,6 +7705,10 @@
   }
   .log-panel .panel-title {
     font-size:30px;
+  }
+  .log-panel .title-rule {
+    width:250px;
+    margin-bottom:12px;
   }
   .log-list {
     flex:1;
@@ -6835,13 +7794,18 @@
     width:120px;
     box-sizing:border-box;
   }
-  .log-op-chip .op-dash-left, .log-op-chip .op-dash-right {
-  color: #6b7280;
-  margin-left: 8px;
-  margin-right: 8px;
-}
+  .log-op-chip .op-dash-left {
+    color:#6b7280;
+    margin-left:8px;
+    margin-right:8px;
+  }
   .log-op-chip .op-panel-text {
     color:#111827;
+  }
+  .log-op-chip .op-dash-right {
+    color:#6b7280;
+    margin-left:8px;
+    margin-right:8px;
   }
   .log-op-chip .op-record-wrap {
     display:inline-block;
@@ -6891,11 +7855,12 @@
     cursor:pointer;
     transition:transform .18s ease,box-shadow .18s ease;
   }
-  .log-remove-btn:focus-visible,.log-remove-btn:hover, .log-clear-btn:focus-visible,.log-clear-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 16px rgb(235 51 73/18%);
-  outline: 0;
-}
+  .log-remove-btn:focus-visible,
+  .log-remove-btn:hover {
+    transform:translateY(-2px);
+    box-shadow:0 8px 16px rgb(235 51 73/18%);
+    outline:0;
+  }
   .log-remove-btn:active {
     transform:translateY(1px);
   }
@@ -6911,6 +7876,12 @@
     font-weight:900;
     cursor:pointer;
     transition:transform .18s ease,box-shadow .18s ease;
+  }
+  .log-clear-btn:focus-visible,
+  .log-clear-btn:hover {
+    transform:translateY(-2px);
+    box-shadow:0 8px 16px rgb(235 51 73/18%);
+    outline:0;
   }
   .log-clear-btn:active {
     transform:translateY(1px);
@@ -7026,6 +7997,11 @@
     white-space:nowrap;
     flex-shrink:0;
   }
+  .quick-date-picker-option.active,
+  .quick-date-picker-option:hover {
+    background:#202020;
+    color:#fff;
+  }
   .quick-action-btn,
   .quick-val-input {
     width:100%;
@@ -7090,6 +8066,10 @@
     opacity:0;
     pointer-events:none;
     transition:opacity .18s ease,transform .18s ease;
+  }
+  .quick-toast.show {
+    opacity:1;
+    transform:translate(-50%,-50%) scale(1);
   }
   .quick-panel {
     width:333px;
@@ -7403,6 +8383,10 @@
     pointer-events:none;
     transition:opacity .18s ease,transform .18s ease;
   }
+  .quick-z-panel .quick-toast.show {
+    opacity:1;
+    transform:translate(-50%,-50%) scale(1);
+  }
 /* #endregion */
 /* #region 16 Code弹窗 */
   #codeInputLayer .code-input-wrap {
@@ -7460,6 +8444,16 @@
   #codeInputLayer .code-input-wrap.ready #codeInput {
     padding-right:60px;
   }
+  #codeInputLayer .code-input-wrap.ready #codeSubmitBtn {
+    opacity:1;
+    pointer-events:auto;
+    visibility:visible;
+  }
+  #codeInputLayer #codeSubmitBtn:focus-visible,
+  #codeInputLayer #codeSubmitBtn:hover {
+    filter:brightness(1.03) saturate(1.05);
+    outline:0;
+  }
 /* #endregion */
 /* #region 17 Quick Z 保存弹窗 */
   .qz-save-panel {
@@ -7503,6 +8497,23 @@
     justify-content:center;
     gap:14px;
   }
+  .confirm-actions button {
+    min-width:86px;
+    height:38px;
+    border:2.5px solid #202020;
+    border-radius:999px;
+    font:inherit;
+    font-size:16px;
+    font-weight:900;
+    cursor:pointer;
+    transition:transform .18s ease,box-shadow .18s ease;
+  }
+  .confirm-actions button:focus-visible,
+  .confirm-actions button:hover {
+    transform:translateY(-2px);
+    box-shadow:0 12px 16px rgb(95 34 81/16%);
+    outline:0;
+  }
 /* #endregion */
 /* #region 19 支票面板 */
   .checks-panel {
@@ -7525,11 +8536,11 @@
     border-radius:16px;
     padding:16px;
   }
-  .checks-panel-block, .checks-block-content, #importLayer .ip-detail-wrap {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
+  .checks-panel-block {
+    display:flex;
+    flex-direction:column;
+    min-height:0;
+  }
   .checks-panel-block-text {
     flex:0 0 auto;
   }
@@ -7565,6 +8576,11 @@
   }
   .checks-total-block {
     display:none;
+  }
+  .checks-block-content {
+    display:flex;
+    flex-direction:column;
+    min-height:0;
   }
   .checks-block-content[hidden] {
     display:none !important;
@@ -7757,9 +8773,7 @@
   padding: 10px 14px 12px;
 }
 
-#importLayer .panel-header,
-#dataViewLayer .panel-header,
-.inv-detail-pop,.inv-new-card,.inv-new-form {
+#importLayer .panel-header {
   display: flex;
   align-items: center;
 }
@@ -7794,7 +8808,7 @@
   box-shadow: 0 3px 0 rgba(30, 50, 120, .15);
 }
 
-#importLayer .import-action-btn:active, #importLayer .import-preview-body .import-history-item:active, #importLayer #ipClose:active {
+#importLayer .import-action-btn:active {
   transform: translateY(1px);
   box-shadow: none;
 }
@@ -7816,7 +8830,7 @@
   display: flex;
 }
 
-#importLayer .import-preview-body .mrow-head .mrow-head-actions, #importLayer .import-preview-body .mrow-total .mrow-head-actions {
+#importLayer .import-preview-body .mrow-head .mrow-head-actions {
   margin-left: auto;
   display: flex;
   align-items: center;
@@ -7835,6 +8849,14 @@
 #importLayer .import-preview-body .mrow-total .total-text {
   color: #ff0000;
 }
+
+#importLayer .import-preview-body .mrow-total .mrow-head-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 /* #endregion */
 
 /* #region 面板主体 */
@@ -7853,8 +8875,7 @@
   align-items: center;
 }
 
-#importLayer .import-preview-title,
-#dataViewLayer .panel-title {
+#importLayer .import-preview-title {
   display: flex;
   align-items: center;
   margin: 0;
@@ -7868,8 +8889,7 @@
   margin-left: 14px;
 }
 
-#importLayer .import-header-actions,
-#dataViewLayer .import-header-actions {
+#importLayer .import-header-actions {
   display: flex;
   gap: 12px;
   align-items: center;
@@ -7878,7 +8898,6 @@
 }
 
 #importLayer #ipPick,
-#dvImportBtn,
 #importLayer .import-preview-body button {
   font-size: 16px;
   font-weight: 700;
@@ -7892,20 +8911,17 @@
 }
 
 #importLayer #ipPick:hover,
-#dvImportBtn:hover,
 #importLayer .import-preview-body button:hover {
   filter: brightness(1.06);
 }
 
 #importLayer #ipPick:active,
-#dvImportBtn:active,
 #importLayer .import-preview-body button:active {
   transform: translateY(1px);
   box-shadow: 0 2px 0 rgba(30, 50, 120, .25);
 }
 
 #importLayer #ipPick:disabled,
-#dvImportBtn:disabled,
 #importLayer .import-preview-body button:disabled {
   background: #aaa;
   box-shadow: none;
@@ -8113,6 +9129,13 @@
   justify-content: space-between;
   gap: 8px;
 }
+
+#importLayer .colhead .actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
 #importLayer .import-preview-body .mini {
   font-size: 16px;
   font-weight: 600;
@@ -8140,7 +9163,7 @@
   line-height: 1;
 }
 
-#importLayer .import-preview-body .mini.x:hover, #importLayer .import-check-head .mini.x:hover {
+#importLayer .import-preview-body .mini.x:hover {
   background: #c0392b;
   color: #fff;
 }
@@ -8238,6 +9261,12 @@
   line-height: 1;
   cursor: pointer;
 }
+
+#importLayer .import-check-head .mini.x:hover {
+  background: #c0392b;
+  color: #fff;
+}
+
 #importLayer .import-check-grid {
   flex: 1;
   min-height: 0;
@@ -8348,6 +9377,12 @@
   border-color: rgba(74, 108, 247, .35);
   filter: none;
 }
+
+#importLayer .import-preview-body .import-history-item:active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
 #importLayer .import-history-icon {
   position: relative;
   font-size: 54px;
@@ -8443,7 +9478,7 @@
   margin-bottom: 16px;
 }
 
-#importLayer .import-del-actions, #importLayer .import-confirm-actions, .qz-save-actions {
+#importLayer .import-del-actions {
   display: flex;
   gap: 12px;
   justify-content: center;
@@ -8526,7 +9561,7 @@
   box-shadow: 0 3px 0 rgba(30, 50, 120, .15);
 }
 
-#importLayer .import-confirm-title .import-confirm-month-btn.active, #importLayer .import-confirm-actions .import-confirm-ok {
+#importLayer .import-confirm-title .import-confirm-month-btn.active {
   background: #4a6cf7;
   color: #fff;
   border-color: #4a6cf7;
@@ -8581,6 +9616,13 @@
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
+
+#importLayer .import-confirm-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+
 #importLayer .import-confirm-actions button {
   height: 38px;
   min-width: 96px;
@@ -8593,9 +9635,22 @@
   color: #2b2b2b;
   box-shadow: 0 3px 0 rgba(30, 50, 120, .15);
 }
+
+#importLayer .import-confirm-actions .import-confirm-ok {
+  background: #4a6cf7;
+  color: #fff;
+  border-color: #4a6cf7;
+}
+
 /* #endregion */
 
 /* #region 记录详情 */
+#importLayer .ip-detail-wrap {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
 #importLayer .ip-detail-body {
   flex: 1;
   min-height: 0;
@@ -8637,8 +9692,19 @@
   justify-content: center;
   box-shadow: 0 5px 0 rgb(24 144 255 / 25%);
 }
-#importLayer #ipPick,
-#dvImportBtn {
+
+#importLayer #ipClose:hover,
+#importLayer #ipClose:focus-visible {
+  transform: translateY(-2px);
+  outline: 0;
+}
+
+#importLayer #ipClose:active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+#importLayer #ipPick {
   width: auto;
   white-space: nowrap;
   overflow: hidden;
@@ -8676,6 +9742,10 @@
     margin-bottom:10px;
     flex-shrink:0;
   }
+  .title-rule {
+    margin-bottom:14px;
+    flex-shrink:0;
+  }
   .panel-title {
     font-size:38px;
     letter-spacing:1px;
@@ -8689,10 +9759,10 @@
     width:22px;
     height:22px;
   }
-  .footer-row, .pz-data-row {
-  font-size: 13px;
-  padding: 2px 0;
-}
+  .footer-row {
+    font-size:13px;
+    padding:2px 0;
+  }
   .footer-row.grand-total {
     font-size:16px;
   }
@@ -8704,10 +9774,13 @@
     font-size:16px;
     -webkit-text-size-adjust:100%;
   }
-  .header-icon-btn,.month-btn,.red-dot,button, .cash-item,.cash-panel .cash-item, .dinein-panel .stack-total-value,.detail-panel .stack-total-value {
-  -webkit-tap-highlight-color: transparent;
-  outline: 0;
-}
+  .header-icon-btn,
+  .month-btn,
+  .red-dot,
+  button {
+    -webkit-tap-highlight-color:transparent;
+    outline:0;
+  }
   .modal-layer .panel-header {
     display:flex;
     align-items:flex-end;
@@ -8736,13 +9809,17 @@
     padding-left:10px;
     align-self:flex-end;
   }
-  .panel-month-controls .panel-month-nav, #pzBottomControls .panel-month-nav {
-  width: 29px;
-  height: 32px;
-  border-width: 2px;
-  border-radius: 12px;
-  font-size: 13px;
-}
+  .panel-month-controls .panel-month-nav {
+    width:29px;
+    height:32px;
+    border-width:2px;
+    border-radius:12px;
+    font-size:13px;
+  }
+  .modal-layer .title-rule {
+    margin-bottom:8px;
+    flex-shrink:0;
+  }
 /* #endregion */
 /* #region 1 验证页 */
 /* #endregion */
@@ -9036,10 +10113,10 @@
     min-width:0;
     text-overflow:ellipsis;
   }
-  .overview-drill .overview-node .overview-amt, .mobile-log-row .log-code,.mobile-log-row .log-device,.mobile-log-row .log-ip, .mobile-log-row .log-time {
-  flex: 0 0 auto;
-  white-space: nowrap;
-}
+  .overview-drill .overview-node .overview-amt {
+    flex:0 0 auto;
+    white-space:nowrap;
+  }
   .overview-drill-branch {
     flex-direction:row;
     flex-wrap:wrap;
@@ -9247,6 +10324,11 @@
   .year-options>.year-option {
     flex:0 0 auto;
   }
+  .year-option {
+    position:relative;
+    display:inline-flex;
+    align-items:center;
+  }
   .year-options .year-option .year-btn {
     width:50px;
     min-width:50px;
@@ -9340,6 +10422,11 @@
   }
 /* #endregion */
 /* #region 4 现金面板 */
+  .cash-item,
+  .cash-panel .cash-item {
+    -webkit-tap-highlight-color:transparent;
+    outline:0;
+  }
   #cashLayer .cash-panel {
     padding: 12px 12px 35px 12px;
   }
@@ -9455,6 +10542,11 @@
   }
 /* #endregion */
 /* #region 5 平台明细 */
+  .dinein-panel .stack-total-value,
+  .detail-panel .stack-total-value {
+    -webkit-tap-highlight-color:transparent;
+    outline:0;
+  }
   #detailLayer .detail-panel {
     padding:8px 6px 12px;
   }
@@ -9464,6 +10556,12 @@
     flex-wrap:nowrap;
     gap:6px;
     padding-right:41px;
+  }
+  #detailLayer .detail-panel-grid {
+    flex:1;
+    min-height:0;
+    display:flex;
+    flex-direction:column;
   }
   #detailLayer .stack-list {
     display:grid;
@@ -9592,346 +10690,412 @@
   }
 /* #endregion */
 /* #region 6 工资面板 */
-  .expense-list, #expenseLayer .expense-list {
-  font-size: 13px;
-  gap: 4px;
-  margin: 6px 0 8px;
-}
-  .expense-list li {
-    grid-template-columns:3fr 1fr;
-    gap:6px;
-  }
-  .editable-cell {
-    font-size:16px;
-    line-height:1.2;
-    min-height:1.2em;
-    max-height:1.2em;
-    overflow:hidden;
-    padding:1px 3px;
-    box-sizing:border-box;
-    vertical-align:middle;
-    display:inline-block;
-  }
-  .salary-table td,
-  .salary-table th {
-    height:26px;
-    max-height:26px;
-    overflow:hidden;
-    vertical-align:middle;
-  }
+
+
+
+  /*  面板与标题 --- */
   #expenseLayer .expense-panel,
   #expenseLayer.expense-panel {
-    padding:12px 8px 12px;
+    padding: 12px 8px;
   }
+
+  #expenseLayer .panel-header {
+    min-height: 28px;
+    margin-bottom: 5px;
+    padding-right: 39px;
+  }
+
+  #expenseLayer .title-rule {
+    margin-bottom: 2px;
+  }
+
   .others-panel .panel-title,
   .expense-panel .panel-title {
-    font-size:22px;
+    font-size: 22px;
   }
+
   #expenseLayer .panel-title {
-    font-size:30px;
-    letter-spacing:0;
+    font-size: 30px;
+    letter-spacing: 0;
   }
-  #expenseLayer .panel-header {
-    min-height:28px;
-    margin-bottom:5px;
-    padding-right:39px;
-  }
+
+  /* 卡片与开销列表 --- */
   #expenseLayer .expense-wrap {
-    display:flex;
-    flex-direction:column;
-    gap:0;
-    flex:1;
-    min-height:0;
+    flex: 1;
   }
-  #expenseLayer .salary-table tbody,
+
   .expense-card {
-    overflow-y:auto;
-    -webkit-overflow-scrolling:touch;
-    overscroll-behavior:contain;
+    padding: 10px 12px 8px;
+    border-radius: 18px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
   }
-  .expense-card {
-    padding:10px 12px 8px;
-    border-radius:18px;
-    height:100%;
-    touch-action:pan-y;
-  }
+
   #expenseLayer .expense-card {
-    padding:7px 10px 10px;
-    overflow:hidden;
-    display:flex;
-    flex-direction:column;
+    padding: 7px 10px 10px;
+    overflow: hidden;
   }
-  #expenseLayer .salary-table tbody {
-    flex:1 1 auto;
-    min-height:0;
-    display:flex;
-    flex-direction:column;
+
+  .expense-card h3 {
+    font-size: 16px;
+    margin-bottom: 4px;
   }
-  .expense-card h3,
+
+  .expense-list {
+    font-size: 13px;
+    gap: 4px;
+    margin: 6px 0 8px;
+  }
+
+  .expense-list li {
+    grid-template-columns: 3fr 1fr;
+    gap: 6px;
+  }
+
+  #expenseLayer .expense-list li {
+    min-height: 28px;
+    max-height: 28px;
+    align-items: center;
+    overflow: hidden;
+  }
+
+  /* 工资表格与单元格 --- */
   .salary-table {
-    font-size:16px;
-    margin-bottom:4px;
+    font-size: 13px;
+    margin-bottom: 4px;
   }
-  .salary-table {
-    font-size:13px;
-  }
+
   #expenseLayer .salary-table {
-    width:calc(100% - 4px);
-    table-layout:fixed;
-    margin-left:2px;
-    margin-right:2px;
-    margin-bottom:1px;
-    font-size:17px;
+    width: calc(100% - 4px);
+    table-layout: fixed;
+    margin: 0 2px 1px;
+    font-size: 17px;
   }
+
+  #expenseLayer .salary-table tbody {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+
+  .salary-table td,
   .salary-table th {
-    font-size:12px;
-    padding-bottom:1px;
+    height: 26px;
+    max-height: 26px;
+    overflow: hidden;
+    vertical-align: middle;
   }
+
+  .salary-table th {
+    font-size: 12px;
+    padding-bottom: 1px;
+  }
+
+  #expenseLayer .salary-table td,
+  #expenseLayer .salary-table th {
+    vertical-align: bottom;
+    line-height: 1.15;
+  }
+
+  #expenseLayer .salary-table tbody td {
+    height: auto;
+    max-height: none;
+  }
+
   #expenseLayer .salary-table th .salary-hd-shift-left,
   #expenseLayer .salary-table th:nth-child(2) .salary-hd-shift-left {
-    display:inline-block;
-    transform:none;
+    display: inline-block;
+    transform: none;
   }
-  #expenseLayer #salaryGroupSummary td:nth-child(1),
-  #expenseLayer #salaryGroupSummaryFull td:nth-child(1),
-  #expenseLayer .salary-table td:nth-child(1),
-  #expenseLayer .salary-table th:nth-child(1) {
-    width:20%;
-    text-align:left;
-  }
+
   #expenseLayer .salary-table th:nth-child(2),
   #expenseLayer .salary-table th:nth-child(3),
   #expenseLayer .salary-table th:nth-child(4) {
-    text-align:center;
+    text-align: center;
   }
+
+  /* 移动端四列宽度统一：20% / 26% / 26% / 28%（表格 / Total / 分组小计共用） */
+  #expenseLayer .salary-table td:nth-child(1),
+  #expenseLayer .salary-table th:nth-child(1),
+  #expenseLayer .salary-total-table td:nth-child(1),
+  #expenseLayer #salaryGroupSummary td:nth-child(1),
+  #expenseLayer #salaryGroupSummaryFull td:nth-child(1) {
+    width: 20%;
+    text-align: left;
+  }
+
   #expenseLayer .salary-table td:nth-child(2),
   #expenseLayer .salary-table td:nth-child(3),
   #expenseLayer .salary-table th:nth-child(2),
   #expenseLayer .salary-table th:nth-child(3) {
-    width:26%;
+    width: 26%;
   }
+
   #expenseLayer .salary-table td:nth-child(4),
   #expenseLayer .salary-table th:nth-child(4) {
-    width:28%;
+    width: 28%;
   }
+
+  #expenseLayer .salary-total-table td:nth-child(2),
+  #expenseLayer .salary-total-table td:nth-child(3),
+  #expenseLayer #salaryGroupSummary td:nth-child(2),
+  #expenseLayer #salaryGroupSummary td:nth-child(3),
+  #expenseLayer #salaryGroupSummaryFull td:nth-child(2),
+  #expenseLayer #salaryGroupSummaryFull td:nth-child(3) {
+    width: 26%;
+    text-align: left;
+  }
+
+  #expenseLayer .salary-total-table td:nth-child(4),
+  #expenseLayer #salaryGroupSummary td:nth-child(4),
+  #expenseLayer #salaryGroupSummaryFull td:nth-child(4) {
+    width: 28%;
+    text-align: left;
+    font-weight: 700;
+  }
+
+  .editable-cell {
+    font-size: 16px;
+    line-height: 1.2;
+    min-height: 1.2em;
+    max-height: 1.2em;
+    overflow: hidden;
+    padding: 1px 3px;
+  }
+
   #expenseLayer .salary-table .editable-cell,
   #expenseLayer .salary-table .static-cell {
-    width:100%;
-    min-width:0;
-    display:inline-flex;
-    align-items:flex-end;
-    justify-content:center;
-    text-align:center;
-    max-width:none;
-    vertical-align:bottom;
-    padding:0 1px;
-    line-height:1.1;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 100%;
+    height: 100%;
+    max-height: none;
+    display: inline-flex;
+    align-items: flex-end;
+    justify-content: center;
+    text-align: center;
+    vertical-align: bottom;
+    margin: 0;
+    padding: 0;
+    font-size: 17px;
+    line-height: 1;
+    box-sizing: border-box;
+    overflow: visible;
   }
+
+  #expenseLayer .salary-table .editable-cell>* {
+    line-height: 1.1;
+  }
+
   #expenseLayer .salary-table td:nth-child(1) .editable-cell,
   #expenseLayer .salary-table td:nth-child(1) .static-cell,
   #expenseLayer .salary-table th:nth-child(1) .editable-cell {
-    justify-content:flex-start;
-    text-align:left;
+    justify-content: flex-start;
+    text-align: left;
+    font-size: 15px;
   }
+
   #expenseLayer .salary-table tbody td:nth-child(2) .editable-cell,
   #expenseLayer .salary-table tbody td:nth-child(2) .static-cell,
   #expenseLayer .salary-table tbody td:nth-child(3) .editable-cell,
   #expenseLayer .salary-table tbody td:nth-child(3) .static-cell,
   #expenseLayer .salary-table tbody td:nth-child(4) .editable-cell,
   #expenseLayer .salary-table tbody td:nth-child(4) .static-cell {
-    width:100%;
-    max-width:100%;
-    margin:0;
-    justify-content:flex-start;
-    text-align:left;
+    justify-content: flex-start;
+    text-align: left;
   }
+
+  /* 与表头文字左缘对齐：表体 / Total / 分组小计共用 */
+  #expenseLayer .salary-table tbody td:nth-child(2) .editable-cell,
+  #expenseLayer .salary-table tbody td:nth-child(2) .static-cell,
+  #expenseLayer .salary-total-table td:nth-child(2),
+  #expenseLayer .salary-group-summary-table td:nth-child(2) {
+    padding-left: 25px;
+  }
+
+  #expenseLayer .salary-table tbody td:nth-child(3) .editable-cell,
+  #expenseLayer .salary-table tbody td:nth-child(3) .static-cell,
+  #expenseLayer .salary-total-table td:nth-child(3),
+  #expenseLayer .salary-group-summary-table td:nth-child(3) {
+    padding-left: 33px;
+  }
+
+  #expenseLayer .salary-table tbody td:nth-child(4) .editable-cell,
+  #expenseLayer .salary-table tbody td:nth-child(4) .static-cell,
+  #expenseLayer .salary-total-table td:nth-child(4),
+  #expenseLayer .salary-group-summary-table td:nth-child(4) {
+    padding-left: 33px;
+  }
+
+  #expenseLayer .salary-table tbody td:nth-child(4) .static-cell {
+    font-weight: 800;
+  }
+
   #expenseLayer .salary-table tbody td:nth-child(1) .editable-cell.editing {
-    width:50%;
-    margin:0;
-    justify-content:flex-start;
-    text-align:left;
+    width: 50%;
+    margin: 0;
+    justify-content: flex-start;
+    text-align: left;
   }
+
   #expenseLayer .salary-table tbody td:nth-child(2) .editable-cell.editing,
   #expenseLayer .salary-table tbody td:nth-child(3) .editable-cell.editing {
-    width:50%;
-    margin:0 0 0 auto;
-    justify-content:flex-end;
-    text-align:right;
+    width: 50%;
+    margin: 0 0 0 auto;
+    justify-content: flex-end;
+    text-align: right;
   }
-  #expenseLayer .salary-table td,
-  #expenseLayer .salary-table th {
-    vertical-align:bottom;
-    line-height:1.15;
-  }
-  #expenseLayer .salary-table .editable-cell>* {
-    line-height:1.1;
-  }
-  #expenseLayer .salary-table tbody td {
-    height:auto;
-    max-height:none;
-  }
-  #expenseLayer .salary-table tbody .editable-cell,
-  #expenseLayer .salary-table tbody .static-cell {
-    min-height:18px;
-    padding:0;
-    font-size:17px;
-    line-height:1;
-  }
-  #expenseLayer .salary-table tbody td:nth-child(1) .editable-cell,
-  #expenseLayer .salary-table tbody td:nth-child(1) .static-cell {
-    font-size:15px;
-  }
-  #expenseLayer .salary-table tbody td:nth-child(4) .static-cell {
-    font-size:17px;
-    font-weight:800;
-  }
+
   #expenseLayer .salary-hd-combined {
-    display:none;
+    display: none;
   }
+
+  #expenseLayer .salary-hd-sub {
+    font-size: 10px;
+  }
+
+  /* 底部汇总与分组小计 --- */
   #expenseLayer .salary-footer {
-    flex-shrink:0;
-    padding-top:8px;
-    padding-bottom:0;
-    margin-bottom:0;
+    padding-top: 8px;
   }
-  #expenseLayer .salary-footer .footer-row:not(.sub-totals) {
-    display:grid;
-    grid-template-columns:20% 26% 26% 28%;
-    align-items:end;
-    margin-left:2px;
-    margin-right:2px;
-  }
+
   #expenseLayer .salary-footer .footer-line-solid {
-    margin:0 0 8px;
+    margin: 0 0 8px;
   }
-  #expenseLayer #salaryGroupSummary td,
-  #expenseLayer #salaryGroupSummaryFull td {
-    padding:1px 0;
-    font-size:15px;
-    line-height:1.15;
+
+  #expenseLayer .salary-footer .footer-row {
+    padding: 0;
   }
-  #expenseLayer #salaryGroupSummary .footer-row,
-  #expenseLayer #salaryGroupSummaryFull .footer-row {
-    grid-template-columns:20% 26% 26% 28%;
-    margin-left:2px;
-    margin-right:2px;
+
+  #expenseLayer .salary-footer .f-col-1 {
+    width: auto;
   }
+
+  #expenseLayer .salary-footer .footer-row.sub-totals {
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  #expenseLayer .salary-footer .footer-row.grand-total {
+    font-size: 19px;
+    line-height: 1.2;
+    min-height: 36px;
+  }
+
+  #expenseLayer .salary-group-summary-table,
+  #expenseLayer .salary-total-table {
+    width: calc(100% - 4px);
+    margin-left: 2px;
+    margin-right: 2px;
+    table-layout: fixed;
+  }
+
+  #expenseLayer .salary-footer .salary-total-table {
+    margin-top: 0;
+  }
+
+  #expenseLayer .salary-footer .salary-total-table td {
+    padding-top: 6px;
+    padding-bottom: 0;
+    font-size: 19px;
+    line-height: 1.2;
+  }
+
   #expenseLayer #salaryGroupSummary .footer-row.sub-totals,
   #expenseLayer #salaryGroupSummaryFull .footer-row.sub-totals {
-    display:table-row;
-  }
-  #expenseLayer .salary-group-summary-table {
-    width:calc(100% - 4px);
-    margin-left:2px;
-    margin-right:2px;
-  }
-  #expenseLayer #salaryGroupSummary td:nth-child(2),
-  #expenseLayer #salaryGroupSummary td:nth-child(3),
-  #expenseLayer #salaryGroupSummaryFull td:nth-child(2),
-  #expenseLayer #salaryGroupSummaryFull td:nth-child(3) {
-    width:26%;
-    text-align:center;
-  }
-  #expenseLayer #salaryGroupSummary td:nth-child(4),
-  #expenseLayer #salaryGroupSummaryFull td:nth-child(4) {
-    width:28%;
-    text-align:center;
-  }
-  #expenseLayer .salary-footer .footer-row.grand-total {
-    display:grid;
-    grid-template-columns:20% 26% 26% 28%;
-    align-items:center;
-    font-size:19px;
-    line-height:1.2;
-    padding:6px 0 0;
-    min-height:36px;
-  }
-  #expenseLayer .salary-footer .footer-row.grand-total>span:first-child {
-    text-align:left;
-  }
-  #expenseLayer .salary-footer .footer-row.grand-total>span:last-child {
-    text-align:center;
-    font-size:inherit;
-    font-weight:700;
-    font-variant-numeric:tabular-nums;
-  }
-  #expenseLayer .salary-footer .footer-row.sub-totals {
-    font-size:16px;
-    font-weight:700;
-    line-height:1.4;
-  }
-  #expenseLayer .salary-footer .f-col-1 {
-    width:auto;
-  }
-  #expenseLayer #salaryGroupSummary .f-col-2,
-  #expenseLayer #salaryGroupSummary .f-col-3,
-  #expenseLayer #salaryGroupSummary .f-col-4,
-  #expenseLayer #salaryGroupSummaryFull .f-col-2,
-  #expenseLayer #salaryGroupSummaryFull .f-col-3,
-  #expenseLayer #salaryGroupSummaryFull .f-col-4 {
-    text-align:center;
-  }
-  #expenseLayer .salary-footer .footer-row {
-    padding:1px 0;
-  }
-  #expenseLayer .expense-list li {
-    grid-template-columns:3fr 1fr;
-    gap:6px;
-    min-height:28px;
-    max-height:28px;
-    align-items:center;
-    overflow:hidden;
+    display: table-row;
   }
 
-  #expenseLayer .expense-wrap.owe-mode .expense-card {
-    display:none;
+  #expenseLayer #salaryGroupSummary td,
+  #expenseLayer #salaryGroupSummaryFull td {
+    padding-top: 1px;
+    padding-right: 0;
+    padding-bottom: 1px;
+    font-size: 15px;
+    line-height: 1.15;
+    box-sizing: border-box;
   }
 
+  #expenseLayer #salaryGroupSummary tr:has(.salary-row-combined, .salary-dual-right) td,
+  #expenseLayer #salaryGroupSummaryFull tr:has(.salary-row-combined, .salary-dual-right) td {
+    padding-bottom: 18px;
+  }
+
+  #expenseLayer .salary-total-table tr:has(.salary-row-combined, .salary-dual-right) td {
+    padding-bottom: 22px;
+  }
+
+  /* 起台计算器移动端间距 --- */
+  #expenseLayer .salary-host-rate-hours {
+    gap: 2px;
+    padding: 5px;
+  }
+
+  #expenseLayer .salary-host-day-row {
+    gap: 4px;
+    padding: 4px;
+  }
+
+  /* 模式按钮与欠款视图 --- */
   .owe-mode-btn {
     font-size: 12px;
     height: 20px;
     padding: 2px 10px;
     margin: 0 4px 5px 0;
-    align-self: flex-end;
   }
 
   .owe-view {
-    padding:7px 10px 10px;
+    padding: 7px 10px 10px;
   }
+
   .owe-note-label {
-    font-size:14px;
-    margin:0 0 2px;
+    font-size: 14px;
+    margin: 0 0 2px;
   }
+
   .owe-note-area {
-    height:160px;
-    margin-bottom:8px;
+    height: 160px;
+    margin-bottom: 8px;
   }
+
   .owe-note-input {
-    font-size:14px;
-    padding:8px 10px;
+    font-size: 14px;
+    padding: 8px 10px;
   }
+
   .owe-actions {
-    padding:8px 0 0;
-    gap:8px;
+    padding: 8px 0 0;
+    gap: 8px;
   }
+
   .owe-action-btn {
-    font-size:13px;
-    padding:4px 14px;
+    font-size: 13px;
+    padding: 4px 14px;
   }
+
   .owe-view .footer-row.grand-total {
-    font-size:16px;
-    padding:6px 0 0;
-    grid-template-columns:20% 26% 26% 28%;
-    margin:0 2px;
+    font-size: 16px;
+    padding: 6px 0 0;
+    grid-template-columns: 20% 26% 26% 28%;
+    margin: 0 2px;
   }
-  #expenseLayer .owe-table,
-  #expenseLayer .owe-table tbody {
-    flex:0 0 auto;
-  }
+
+
 /* #endregion */
 /* #region 7 收支面板 */
   #othersLayer .others-panel {
     padding: 12px 12px 35px 12px;
+  }
+  #othersLayer .expense-wrap,
+  #costLayer .expense-wrap {
+    display:flex;
+    flex-direction:column;
+    flex:1;
+    min-height:0;
   }
   #othersLayer .expense-card,
   #costLayer .expense-card {
@@ -9939,58 +11103,125 @@
     overflow:hidden;
     padding:8px 10px;
   }
-  #othersLayer .expense-list, #costLayer .expense-list {
-  font-size: 18px;
-  gap: 0;
-  margin: 4px 0 3px;
-}
-  #othersLayer .expense-list li, #costLayer .expense-list li {
-  grid-template-columns: 3.6ch minmax(0,1fr) 8.6ch;
-  gap: 8px;
-  padding: 9px 0;
-  min-height: 42px;
-  max-height: none;
-  align-items: center;
-  overflow: hidden;
-}
-  #othersLayer .others-idx, #costLayer .others-idx {
-  font-size: 16px;
-  width: 3.6ch;
-  min-width: 3.6ch;
-}
-  #othersLayer .others-name, #costLayer .others-name {
-  font-size: 18px;
-  white-space: nowrap;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: thin;
-}
-  #othersLayer .others-val, #costLayer .others-val {
-  font-size: 18px;
-  width: 8.6ch;
-  min-width: 8.6ch;
-  max-width: 8.6ch;
-}
+  #othersLayer .expense-list {
+    font-size:18px;
+    gap:0;
+    margin:4px 0 3px;
+  }
+  #othersLayer .expense-list li {
+    grid-template-columns:3.6ch minmax(0,1fr) 8.6ch;
+    gap:8px;
+    padding:9px 0;
+    min-height:42px;
+    max-height:none;
+    align-items:center;
+    overflow:hidden;
+  }
+  #othersLayer .others-idx {
+    font-size:16px;
+    width:3.6ch;
+    min-width:3.6ch;
+  }
+  #othersLayer .others-name {
+    font-size:18px;
+    white-space:nowrap;
+    overflow-x:auto;
+    overflow-y:hidden;
+    scrollbar-width:thin;
+  }
+  #othersLayer .others-val {
+    font-size:18px;
+    width:8.6ch;
+    min-width:8.6ch;
+    max-width:8.6ch;
+  }
   #othersLayer .expense-list li.expense-entry-negative {
     color: inherit;
   }
   #othersLayer .expense-list li.expense-entry-negative .others-val {
     color:#dc2626;
   }
-  #othersLayer .footer-row.grand-total, #costLayer .footer-row.grand-total {
-  font-size: 19px;
-  padding: 1px 0 0;
-}
+  #othersLayer .footer-row.grand-total {
+    font-size:19px;
+    padding:1px 0 0;
+  }
   #othersLayer .other-footer .footer-line-solid {
     margin:2px 0 1px;
   }
+
+.others-panel .panel-title {
+  font-size: 30px;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: baseline;
+  gap: 54px;
+}
+
+.other-footer .f-col-1 {
+  flex: 1;
+  font-weight: 700;
+}
+
+.other-footer .f-col-2 {
+  text-align: right;
+}
+
 /* #endregion */
 /* #region 8 收支 */
   #costLayer .cost-panel {
     padding: 12px 12px 35px 12px;
   }
+
+
+
+  #costLayer .expense-list {
+    font-size:18px;
+    gap:0;
+    margin:4px 0 3px;
+  }
+  #costLayer .expense-list li {
+    grid-template-columns:3.6ch minmax(0,1fr) 8.6ch;
+    gap:8px;
+    padding:9px 0;
+    min-height:42px;
+    max-height:none;
+    align-items:center;
+    overflow:hidden;
+  }
   #costLayer .expense-list li:last-child {
     border-bottom:2px dashed rgb(35 35 35/30%);
+  }
+
+
+  #costLayer .expense-list li.expense-entry-negative {
+    border-bottom-color: rgb(220 38 38 / 35%);
+  }
+  
+  #costLayer .expense-list li.expense-entry-negative:last-child {
+    border-bottom: 2px dashed rgb(220 38 38 / 35%);
+  }
+
+  #costLayer .others-idx {
+    font-size:16px;
+    width:3.6ch;
+    min-width:3.6ch;
+  }
+  #costLayer .others-name {
+    font-size:18px;
+    white-space:nowrap;
+    overflow-x:auto;
+    overflow-y:hidden;
+    scrollbar-width:thin;
+  }
+  #costLayer .others-val {
+    font-size:18px;
+    width:8.6ch;
+    min-width:8.6ch;
+    max-width:8.6ch;
+  }
+  #costLayer .footer-row.grand-total {
+    font-size:19px;
+    padding:1px 0 0;
   }
   #costLayer .other-footer .footer-line-solid {
     margin:2px 0 1px;
@@ -10004,6 +11235,8 @@
     padding:0;
     margin-top:0;
   }
+
+
   #costLayer .checks-panel-block {
     margin-bottom:12px;
   }
@@ -10029,6 +11262,19 @@
   }
 /* #endregion */
 /* #region 9 Panel Z */
+  #pzBottomControls .panel-month-nav {
+    width:29px;
+    height:32px;
+    border-width:2px;
+    border-radius:12px;
+    font-size:13px;
+  }
+  #pzBottomControls .pz-date-selects .pz-picker-btn,
+  .panel-month-controls .pz-date-selects .pz-picker-btn {
+    width:auto;
+    min-width:0;
+    padding:0 20px;
+  }
   .panel-month-controls .pz-date-selects {
     gap:6px;
   }
@@ -10037,14 +11283,15 @@
     margin-left:8px;
     gap:3px;
   }
-  .panel-month-controls .pz-date-toggle,.panel-month-controls .pz-picker-btn, #pzBottomControls .pz-date-toggle,#pzBottomControls .pz-picker-btn {
-  width: 100px;
-  height: 32px;
-  border-width: 2px;
-  border-radius: 12px;
-  font-size: 13px;
-  padding: 0 8px;
-}
+  .panel-month-controls .pz-date-toggle,
+  .panel-month-controls .pz-picker-btn {
+    width:100px;
+    height:32px;
+    border-width:2px;
+    border-radius:12px;
+    font-size:13px;
+    padding:0 8px;
+  }
   .pz-toolbar>.panel-header .pz-title {
     display:flex;
     align-items:center;
@@ -10064,8 +11311,21 @@
   #pzBottomControls {
     gap:3px;
   }
+  #pzBottomControls .pz-date-toggle,
+  #pzBottomControls .pz-picker-btn {
+    width:100px;
+    height:32px;
+    border-width:2px;
+    border-radius:12px;
+    font-size:13px;
+    padding:0 8px;
+  }
   #pzBottomControls .pz-date-selects {
     gap:6px;
+  }
+  .panel-month-controls .panel-month-month-menu {
+    max-height:none;
+    overflow-y:visible;
   }
   .panel-month-controls .pz-picker-menu {
     border-width:2px;
@@ -10095,6 +11355,10 @@
   .pz-header-row {
     font-size:14px;
     padding:3px 0;
+  }
+  .pz-data-row {
+    font-size:13px;
+    padding:2px 0;
   }
   .pz-data-row>span:nth-child(1),
   .pz-header-row>span:nth-child(1) {
@@ -10133,6 +11397,11 @@
     justify-self:end;
     padding-right:0;
     margin-right:0;
+  }
+  .pz-data-row span:nth-child(2) .pz-editable,
+  .pz-data-row span:nth-child(7) .pz-editable {
+    padding-left:0;
+    padding-right:0;
   }
   .pz-footer {
     font-size:13px;
@@ -10264,6 +11533,11 @@
   }
 /* #endregion */
 /* #region 10 打印 */
+  #pzBottomControls .pz-date-selects .print-field,
+  .panel-month-controls .pz-date-selects .print-field {
+    width:auto;
+    min-width:0;
+  }
   .panel-month-controls .print-field {
     width:82px;
   }
@@ -10333,11 +11607,15 @@
     font-size:13px;
     padding:0 8px;
   }
-  .print-panel .print-top-controls-row, #totalReportLayer .tr-two-col {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-}
+  .print-panel .print-top-controls-row {
+    flex-direction:column;
+    align-items:stretch;
+    gap:8px;
+  }
+  .print-panel .print-top-controls-row .print-controls {
+    min-width:0;
+    width:100%;
+  }
   #printLayer>section>div.print-top-controls-row>div.print-content-group {
     margin-left:0;
     width:100%;
@@ -10376,6 +11654,11 @@
     margin:0 0 6px;
   }
   #totalReportLayer .tr-filter-row {
+    gap:8px;
+  }
+  #totalReportLayer .tr-two-col {
+    flex-direction:column;
+    align-items:stretch;
     gap:8px;
   }
   #totalReportLayer .tr-two-col .tr-col {
@@ -10503,12 +11786,12 @@
     padding:1px 5px;
     border-radius:12px;
   }
-  #totalReportLayer .tr-custom-kind-btn, #totalReportLayer .tr-custom-action-btn,#totalReportLayer .tr-custom-fill-btn {
-  min-width: 34px;
-  height: 24px;
-  font-size: 11px;
-  padding: 0 7px;
-}
+  #totalReportLayer .tr-custom-kind-btn {
+    min-width:34px;
+    height:24px;
+    font-size:11px;
+    padding:0 7px;
+  }
   #totalReportLayer .tr-custom-wrench-btn {
     min-width:20px;
     height:24px;
@@ -10534,6 +11817,13 @@
     min-width:22px;
     height:22px;
     font-size:10px;
+  }
+  #totalReportLayer .tr-custom-action-btn,
+  #totalReportLayer .tr-custom-fill-btn {
+    min-width:34px;
+    height:24px;
+    font-size:11px;
+    padding:0 7px;
   }
   #totalReportLayer .tr-custom-rowcol-toggle {
     height:24px;
@@ -10580,6 +11870,12 @@
     padding:0 1px;
     font-size:var(--tr-module-row-h, 10px);
     overflow:hidden;
+    text-overflow:clip;
+  }
+  #totalReportLayer .tr-custom-table .tr-custom-sum-cell,
+  #totalReportLayer .tr-custom-table tfoot td:first-child {
+    white-space:nowrap;
+    overflow:visible;
     text-overflow:clip;
   }
   #totalReportLayer .total-report-content.tr-mode-all>.tr-year-block,
@@ -10671,6 +11967,11 @@
   #totalReportLayer .total-report-content.tr-mode-year .tr-table.tr-mobile-transposed .tr-total-col {
     width:calc((100% - 34px)/7);
     min-width:0;
+  }
+  #totalReportLayer .total-report-content.tr-mode-all .tr-table.tr-mobile-transposed tbody td:not(:first-child):not(:last-child),
+  #totalReportLayer .total-report-content.tr-mode-year .tr-table.tr-mobile-transposed tbody td:not(:first-child):not(:last-child) {
+    background:0 0;
+    color:#000;
   }
   #totalReportLayer .total-report-content.tr-mode-all .tr-table.tr-mobile-transposed tbody td:not(:first-child):not(:last-child).tr-v-in-neg,
   #totalReportLayer .total-report-content.tr-mode-all .tr-table.tr-mobile-transposed tbody td:not(:first-child):not(:last-child).tr-v-out-neg,
@@ -10798,6 +12099,10 @@
     transform:translateY(-2px);
     box-shadow:0 12px 16px rgba(95,34,81,.16);
   }
+  .tr-inline-controls .tr-year-filter .tr-year-filter-btn.active {
+    transform:translateY(-2px);
+    filter:brightness(1.08) saturate(1.35);
+  }
   .tr-year-filter .tr-year-filter-btn,
   .tr-year-filter-btn {
     min-width:48px;
@@ -10917,6 +12222,12 @@
     z-index:12;
     justify-content:center;
     margin-left:0;
+  }
+  .inv-detail-pop,
+  .inv-new-card,
+  .inv-new-form {
+    display:flex;
+    align-items:center;
   }
   .inv-new-card {
     background:linear-gradient(180deg,#f4faff,#dcecff);
@@ -11122,6 +12433,12 @@
   }
   .mobile-log-row .log-code,
   .mobile-log-row .log-device,
+  .mobile-log-row .log-ip {
+    white-space:nowrap;
+    flex:0 0 auto;
+  }
+  .mobile-log-row .log-code,
+  .mobile-log-row .log-device,
   .mobile-log-row .log-ip,
   .mobile-log-row .log-op,
   .mobile-log-row .log-time {
@@ -11130,6 +12447,10 @@
     border-radius:12px;
     border:1.5px solid #202020;
     box-sizing:border-box;
+  }
+  .mobile-log-row .log-time {
+    white-space:nowrap;
+    flex:0 0 auto;
   }
   .mobile-log-row .log-op {
     white-space:normal;
@@ -11246,6 +12567,11 @@
     text-align:center;
     white-space:nowrap;
     flex-shrink:0;
+  }
+  .quick-date-picker-option.active,
+  .quick-date-picker-option:hover {
+    background:#202020;
+    color:#fff;
   }
   .quick-val-input {
     font-size:25px;
@@ -11387,6 +12713,11 @@
     font-weight:900;
     line-height:1.2;
     margin-bottom:16px;
+  }
+  .qz-save-actions {
+    display:flex;
+    justify-content:center;
+    gap:12px;
   }
   .qz-save-btn {
     min-width:88px;
@@ -11687,20 +13018,3 @@
 /* #endregion */
 }
 /* #endregion 移动端 */
-
-/* #region 数字输入显示规则
-   未编辑时：显示四舍五入后的整数（伪元素）。
-   编辑时（聚焦）：恢复原始小数文本，保存逻辑读到的仍是原值。
-   只改视觉，不改数据，也不改任何原有保存/合计逻辑。 */
-.num-round {
-  font-size: 0 !important;
-}
-.num-round::after {
-  content: attr(data-num-round);
-  font-size: var(--num-round-font-size, inherit);
-  font-family: inherit;
-  font-weight: inherit;
-  letter-spacing: inherit;
-  line-height: inherit;
-}
-/* #endregion */

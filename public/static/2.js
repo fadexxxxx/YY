@@ -47,7 +47,7 @@
     }
   ];
   var REPORT_NAME = '报告.xlsx';
-  var REPORT_URL = encodeURI(REPORT_NAME);
+  var REPORT_URL = 'static/data.json';
   var ordersData = null;
   var taskData = null;
   var importInfo = null;
@@ -472,23 +472,13 @@
     if (dataState !== 'idle') return;
     dataState = 'loading';
     paintImportStatus();
-    fetch(REPORT_URL, { cache: 'no-cache' })
+    fetch(REPORT_URL)
       .then(function (res) {
         if (!res.ok) throw new Error('HTTP ' + res.status);
-        return res.arrayBuffer();
+        return res.json();
       })
-      .then(function (buf) {
-        // 让「读取中…」先画出来，再同步解析大文件，避免界面假死看不清状态
-        return new Promise(function (resolve, reject) {
-          setTimeout(function () {
-            try {
-              if (dataState === 'loading') applyExcelData(parseWorkbook(buf, REPORT_NAME));
-              resolve();
-            } catch (err) {
-              reject(err);
-            }
-          }, 0);
-        });
+      .then(function (data) {
+        if (dataState === 'loading') applyExcelData(data);
       })
       .catch(function () {
         if (dataState === 'loading') {

@@ -1,4 +1,4 @@
-﻿// #region js.js 依赖的旧钩子（空实现，保持兼容）
+// #region js.js 依赖的旧钩子（空实现，保持兼容）
 var detailImportActive = false;
 var detailImportMonths = new Set();
 var detailImportUpdatedMiniByMonth = {};
@@ -106,6 +106,7 @@ const printPreviewYearCache = new Map();
 const APP_PREF_KEYS = {
     TR_REPORT: 'tr_report',
     PRINT: 'print',
+    SALARY_HOST_RATE_HOURS: 'salary_host_rate_hours',
 };
 let appPrefSaveTimers = {};
 
@@ -923,6 +924,7 @@ function openOverlay(id) {
             hideOweView();
             resetOweNoteArea();
             resetSalaryPayModeBtn();
+            if (typeof closeSalaryHostCalcPanel === 'function') closeSalaryHostCalcPanel({ apply: false });
             requestAnimationFrame(alignSalaryCellsWithHeaders);
         }
         if (id === 'checksLayer') {
@@ -1042,6 +1044,12 @@ function goBack() {
     // 工资面板备注页打开时，右上角关闭按钮先退出备注页返回工资页，而不是关闭整个工资面板。
     if (currentActive.id === 'expenseLayer' && oweView && !oweView.hidden) {
         hideOweView();
+        return;
+    }
+    // 起台计算小面板打开时，先关闭小面板。
+    const hostCalcLayerEl = document.getElementById('salaryHostCalcLayer');
+    if (currentActive.id === 'expenseLayer' && hostCalcLayerEl && !hostCalcLayerEl.hidden) {
+        closeSalaryHostCalcPanel({ apply: true });
         return;
     }
 
@@ -1254,6 +1262,7 @@ function showVerifyFrontToast(message) {
             '0': () => openOverlayFromVerify(() => openEditablePanelZ()),
             'cash': () => openOverlayFromVerify(() => openReadonlyCash()),
             'l': () => openOverlay('logLayer'),
+            '123': () => openOverlay('dataViewLayer'),
             'y': () => {
                 hasFullAccess = false;
                 document.body.classList.add('readonly-mode');
@@ -1768,6 +1777,8 @@ function renderMonthState() {
     panelRefreshDinein(data);
     panelRefreshChecks(currentMonth);
     panelRefreshNote();
+    // 备注页正开着时，切月份 / 重新渲染要跟着换成本月数据，避免串月。
+    refreshOweViewForMonth();
 }
 
 // 切换当前月份并关闭已打开的弹层。
@@ -3512,7 +3523,15 @@ function positionSalaryDualRight() {
         const anchorStyle = getComputedStyle(anchor);
         right.style.fontSize = anchorStyle.fontSize;
         right.style.lineHeight = anchorStyle.lineHeight;
-        right.style.left = isSalaryMobileView()
+        const mobile = isSalaryMobileView();
+        if (mobile && td.closest('.salary-footer')) {
+            right.style.left = `${Math.round((textRect.left - tdRect.left) / scale)}px`;
+            right.style.top = `${Math.round((textRect.bottom - tdRect.top) / scale)}px`;
+            right.style.bottom = 'auto';
+            return;
+        }
+        right.style.top = '';
+        right.style.left = mobile
             ? `${Math.round((textRect.right - tdRect.left) / scale + 4)}px`
             : '240px';
         const baseBottom = (tdRect.bottom - textRect.bottom) / scale;
@@ -3537,9 +3556,9 @@ function positionSalaryCombined() {
     head.style.left = '250px';
     head.style.bottom = '9px';
     const mobile = isSalaryMobileView();
-    document.querySelectorAll('#salaryTableBody .salary-row-combined').forEach((span) => {
+    document.querySelectorAll('#expenseLayer .salary-page-cash .salary-row-combined').forEach((span) => {
         const td = span.parentElement;
-        const anchor = td ? td.querySelector('.static-cell') : null;
+        const anchor = td ? td.querySelector('.static-cell, .salary-combined-anchor') : null;
         if (!td || !anchor) return;
         const anchorStyle = getComputedStyle(anchor);
         span.style.fontSize = anchorStyle.fontSize;
@@ -3565,10 +3584,35 @@ function positionSalaryCombined() {
     });
 }
 
+// First / Second 表头右侧小字（现金页为 (支)，支票页为 (现)），桌面端与下方副数字同在 left: 240px，手机端紧贴标题右侧
+function positionSalaryHeaderSubs() {
+    const mobile = isSalaryMobileView();
+    document.querySelectorAll('#expenseLayer .salary-table th .salary-hd-sub').forEach((sub) => {
+        const th = sub.parentElement;
+        const label = th ? th.querySelector('.salary-hd-shift-left, .salary-hd-label') : null;
+        if (!th || !label || !th.offsetWidth) return;
+        const thRect = th.getBoundingClientRect();
+        const scale = thRect.width / th.offsetWidth || 1;
+        const labelRange = document.createRange();
+        labelRange.selectNodeContents(label);
+        const labelRect = labelRange.getBoundingClientRect();
+        sub.style.left = mobile
+            ? `${Math.round((labelRect.right - thRect.left) / scale + 2)}px`
+            : '240px';
+        const baseBottom = (thRect.bottom - labelRect.bottom) / scale;
+        sub.style.bottom = `${baseBottom}px`;
+        const subRange = document.createRange();
+        subRange.selectNodeContents(sub);
+        const delta = (labelRect.bottom - subRange.getBoundingClientRect().bottom) / scale;
+        sub.style.bottom = `${Math.round(baseBottom - delta)}px`;
+    });
+}
+
 function scheduleSalaryDualPosition() {
     requestAnimationFrame(() => {
         positionSalaryDualRight();
         positionSalaryCombined();
+        positionSalaryHeaderSubs();
     });
 }
 
@@ -3579,38 +3623,79 @@ function applySalaryAmountTdClasses(td, tdClass) {
     });
 }
 
+// 支票页只读双值显示：左侧为主值（支票），右侧为灰色副值（现金；仅右下角总计为总工资）
+function buildCheckPageDualTotalCell(leftVal, rightVal, { wrapStatic = false, emptyHtml = '' } = {}) {
+    const leftText = formatCategoryDisplay(leftVal);
+    const rightText = formatCategoryDisplay(rightVal);
+    const anchorCls = wrapStatic ? 'static-cell salary-dual-anchor' : 'salary-dual-anchor';
+    if (leftText && rightText) {
+        return {
+            html: `<span class="${anchorCls}">${leftText}</span><span class="salary-other-val salary-dual-right">${rightText}</span>`,
+            isDual: true,
+        };
+    }
+    if (leftText) {
+        return {
+            html: wrapStatic ? `<span class="static-cell">${leftText}</span>` : leftText,
+            isDual: false,
+        };
+    }
+    if (rightText) {
+        const onlyRightCls = wrapStatic ? 'static-cell salary-other-val' : 'salary-other-val';
+        return {
+            html: `<span class="${onlyRightCls}">${rightText}</span>`,
+            isDual: false,
+        };
+    }
+    return {
+        html: wrapStatic ? `<span class="static-cell">${emptyHtml || '&nbsp;'}</span>` : emptyHtml,
+        isDual: false,
+    };
+}
+
+function applyCheckPageDualTd(td, built, baseClass = '') {
+    if (!td) return;
+    if (baseClass) td.className = baseClass;
+    td.classList.toggle('salary-dual-cell', !!built.isDual);
+    td.innerHTML = built.html;
+}
+
 const updateSalaryCheckTotals = (shouldPersist = true) => {
     const data = monthData[currentMonth];
-    let col1Sum = 0;
-    let col2Sum = 0;
+    let checkCol1Sum = 0;
+    let checkCol2Sum = 0;
+    let cashCol1Sum = 0;
+    let cashCol2Sum = 0;
     const layoutInfo = ensureSalaryCheckRows(data);
     const packedSalaryRows = [];
-    let hasAnySalaryAmount = false;
     for (let i = 0; i < layoutInfo.totalRows; i++) {
         const cashRow = sanitizeSalaryRow(data.salaryRows[i] || ['', '', '']);
         const checkRow = sanitizeSalaryRow(readSalaryCheckSupplementFromDom(i));
         packedSalaryRows.push(['', checkRow[1], checkRow[2]]);
-        const a = salaryCombinedAmount(cashRow, checkRow, 1);
-        const b = salaryCombinedAmount(cashRow, checkRow, 2);
-        col1Sum += a;
-        col2Sum += b;
-        if (a !== 0 || b !== 0) hasAnySalaryAmount = true;
+        checkCol1Sum += parseVal(checkRow[1]);
+        checkCol2Sum += parseVal(checkRow[2]);
+        cashCol1Sum += parseVal(cashRow[1]);
+        cashCol2Sum += parseVal(cashRow[2]);
     }
 
     document.querySelectorAll('#salaryTableBodyFull tr').forEach((tr, i) => {
         const cashRow = sanitizeSalaryRow(data.salaryRows[i] || ['', '', '']);
         const checkRow = packedSalaryRows[i] || ['', '', ''];
-        const rowTotal = salaryCombinedAmount(cashRow, checkRow, 1) + salaryCombinedAmount(cashRow, checkRow, 2);
-        const totalCell = tr.querySelector('td:last-child .static-cell');
-        if (totalCell) totalCell.textContent = rowTotal !== 0 ? formatCategoryDisplay(rowTotal) : '\u00a0';
+        const checkRowTotal = parseVal(checkRow[1]) + parseVal(checkRow[2]);
+        const cashRowTotal = parseVal(cashRow[1]) + parseVal(cashRow[2]);
+        const totalTd = tr.querySelector('td:last-child');
+        applyCheckPageDualTd(totalTd, buildCheckPageDualTotalCell(checkRowTotal, cashRowTotal, { wrapStatic: true }));
     });
 
     const salaryTotal = document.getElementById('salaryTotalValueFull');
     const salaryFirstTotal = document.getElementById('salaryFirstTotalValueFull');
     const salarySecondTotal = document.getElementById('salarySecondTotalValueFull');
-    if (salaryTotal) salaryTotal.textContent = hasAnySalaryAmount ? formatCategoryDisplay(col1Sum + col2Sum) : '';
-    if (salaryFirstTotal) salaryFirstTotal.textContent = hasAnySalaryAmount ? formatCategoryDisplay(col1Sum) : '';
-    if (salarySecondTotal) salarySecondTotal.textContent = hasAnySalaryAmount ? formatCategoryDisplay(col2Sum) : '';
+    const checkGrandTotal = checkCol1Sum + checkCol2Sum;
+    const allGrandTotal = checkGrandTotal + cashCol1Sum + cashCol2Sum;
+    // 只有右下角第4列最后一行显示「总支票 / 总工资」；第2、3列依然分别显示「支票 / 现金」
+    applyCheckPageDualTd(salaryFirstTotal, buildCheckPageDualTotalCell(checkCol1Sum, cashCol1Sum));
+    applyCheckPageDualTd(salarySecondTotal, buildCheckPageDualTotalCell(checkCol2Sum, cashCol2Sum));
+    applyCheckPageDualTd(salaryTotal, buildCheckPageDualTotalCell(checkGrandTotal, allGrandTotal));
 
     const salaryGroupSummary = document.getElementById('salaryGroupSummaryFull');
     if (salaryGroupSummary) {
@@ -3621,21 +3706,25 @@ const updateSalaryCheckTotals = (shouldPersist = true) => {
             { label: '起台', start: firstRows, end: firstRows + secondRows - 1 }
         ];
         const buildGroupRow = (group) => {
-            let firstHalf = 0;
-            let secondHalf = 0;
-            let hasAmount = false;
+            let checkFirst = 0;
+            let checkSecond = 0;
+            let cashFirst = 0;
+            let cashSecond = 0;
             for (let i = group.start; i <= group.end; i++) {
                 const cashRow = sanitizeSalaryRow(data.salaryRows[i] || ['', '', '']);
                 const checkRow = packedSalaryRows[i] || ['', '', ''];
-                firstHalf += salaryCombinedAmount(cashRow, checkRow, 1);
-                secondHalf += salaryCombinedAmount(cashRow, checkRow, 2);
-                const c1 = salaryCombinedAmount(cashRow, checkRow, 1);
-                const c2 = salaryCombinedAmount(cashRow, checkRow, 2);
-                if (c1 !== 0 || c2 !== 0) hasAmount = true;
+                checkFirst += parseVal(checkRow[1]);
+                checkSecond += parseVal(checkRow[2]);
+                cashFirst += parseVal(cashRow[1]);
+                cashSecond += parseVal(cashRow[2]);
             }
-            return hasAmount
-                ? `<tr class="footer-row sub-totals"><td class="f-col-1">${group.label} :</td><td class="f-col-2">${formatCategoryDisplay(firstHalf) || '&nbsp;'}</td><td class="f-col-3">${formatCategoryDisplay(secondHalf) || '&nbsp;'}</td><td class="f-col-4">${formatCategoryDisplay(firstHalf + secondHalf) || '&nbsp;'}</td></tr>`
-                : '';
+            const hasAmount = checkFirst !== 0 || checkSecond !== 0 || cashFirst !== 0 || cashSecond !== 0;
+            if (!hasAmount) return '';
+            const c2 = buildCheckPageDualTotalCell(checkFirst, cashFirst, { emptyHtml: '&nbsp;' });
+            const c3 = buildCheckPageDualTotalCell(checkSecond, cashSecond, { emptyHtml: '&nbsp;' });
+            const c4 = buildCheckPageDualTotalCell(checkFirst + checkSecond, cashFirst + cashSecond, { emptyHtml: '&nbsp;' });
+            const tdClass = (base, cell) => (cell.isDual ? `${base} salary-dual-cell` : base);
+            return `<tr class="footer-row sub-totals"><td class="f-col-1">${group.label} :</td><td class="${tdClass('f-col-2', c2)}">${c2.html}</td><td class="${tdClass('f-col-3', c3)}">${c3.html}</td><td class="${tdClass('f-col-4', c4)}">${c4.html}</td></tr>`;
         };
         const groupRows = [buildGroupRow(groups[1]), buildGroupRow(groups[0])].filter(Boolean);
         salaryGroupSummary.innerHTML = groupRows.join('');
@@ -3646,6 +3735,7 @@ const updateSalaryCheckTotals = (shouldPersist = true) => {
 
     data.salaryCheckRows = packedSalaryRows;
     if (shouldPersist) saveToStorage();
+    scheduleSalaryDualPosition();
 };
 
 const updateExpenseTotals = (shouldPersist = true) => {
@@ -3693,11 +3783,30 @@ const updateExpenseTotals = (shouldPersist = true) => {
         col2Sum += parseVal(packedSalaryRows[i][2]);
     }
 
+    const checkRows = Array.isArray(data.salaryCheckRows) ? data.salaryCheckRows : [];
+    const sanitizedCheckRows = checkRows.map((r) => sanitizeSalaryRow(r || ['', '', '']));
+    const hasAnyCheck = sanitizedCheckRows.some((c) => !isBlankLedgerValue(c[1]) || !isBlankLedgerValue(c[2]));
+    let checkCol1Sum = 0;
+    let checkCol2Sum = 0;
+    for (let i = 0; i < sanitizedCheckRows.length; i++) {
+        checkCol1Sum += parseVal(sanitizedCheckRows[i][1]);
+        checkCol2Sum += parseVal(sanitizedCheckRows[i][2]);
+    }
+
     const salaryTotal = document.getElementById('salaryTotalValue');
     const salaryFirstTotal = document.getElementById('salaryFirstTotalValue');
     const salarySecondTotal = document.getElementById('salarySecondTotalValue');
     const hasAnySalaryAmount = packedSalaryRows.some((row) => !isBlankLedgerValue(row[1]) || !isBlankLedgerValue(row[2]));
-    if (salaryTotal) salaryTotal.textContent = hasAnySalaryAmount ? formatCategoryDisplay(col1Sum + col2Sum) : '';
+    const cashGrandTotal = col1Sum + col2Sum;
+    const combinedGrandTotal = cashGrandTotal + checkCol1Sum + checkCol2Sum;
+    if (salaryTotal) {
+        if (hasAnyCheck && combinedGrandTotal !== 0) {
+            const cashText = hasAnySalaryAmount ? (formatCategoryDisplay(cashGrandTotal) || '&nbsp;') : '&nbsp;';
+            salaryTotal.innerHTML = `<span class="salary-combined-anchor">${cashText}</span><span class="salary-row-combined">${formatCategoryDisplay(combinedGrandTotal)}</span>`;
+        } else {
+            salaryTotal.textContent = hasAnySalaryAmount ? formatCategoryDisplay(cashGrandTotal) : '';
+        }
+    }
     if (salaryFirstTotal) salaryFirstTotal.textContent = hasAnySalaryAmount ? formatCategoryDisplay(col1Sum) : '';
     if (salarySecondTotal) salarySecondTotal.textContent = hasAnySalaryAmount ? formatCategoryDisplay(col2Sum) : '';
 
@@ -3712,39 +3821,41 @@ const updateExpenseTotals = (shouldPersist = true) => {
         const buildGroupRow = (group) => {
             let firstHalf = 0;
             let secondHalf = 0;
+            let checkFirstHalf = 0;
+            let checkSecondHalf = 0;
             let hasAmount = false;
             for (let i = group.start; i <= group.end; i++) {
                 const row = salaryRowsSnapshot[i] || ['', '', ''];
                 const rowPacked = packedSalaryRows[i] || row;
+                const checkRow = sanitizedCheckRows[i] || ['', '', ''];
                 firstHalf += parseVal(rowPacked[1]);
                 secondHalf += parseVal(rowPacked[2]);
+                checkFirstHalf += parseVal(checkRow[1]);
+                checkSecondHalf += parseVal(checkRow[2]);
                 const v1 = String(rowPacked[1] || '').replace(/\u00a0/g, '').trim();
                 const v2 = String(rowPacked[2] || '').replace(/\u00a0/g, '').trim();
                 if (v1 !== '' || v2 !== '') hasAmount = true;
             }
-            return hasAmount
-                ? `<tr class="footer-row sub-totals"><td class="f-col-1">${group.label} :</td><td class="f-col-2">${formatCategoryDisplay(firstHalf) || '&nbsp;'}</td><td class="f-col-3">${formatCategoryDisplay(secondHalf) || '&nbsp;'}</td><td class="f-col-4">${formatCategoryDisplay(firstHalf + secondHalf) || '&nbsp;'}</td></tr>`
-                : '';
+            const combinedGroupTotal = firstHalf + secondHalf + checkFirstHalf + checkSecondHalf;
+            const showCombined = hasAnyCheck && combinedGroupTotal !== 0;
+            if (!hasAmount && !showCombined) return '';
+            const col4Html = showCombined
+                ? `<span class="salary-combined-anchor">${formatCategoryDisplay(firstHalf + secondHalf) || '&nbsp;'}</span><span class="salary-row-combined">${formatCategoryDisplay(combinedGroupTotal)}</span>`
+                : (formatCategoryDisplay(firstHalf + secondHalf) || '&nbsp;');
+            return `<tr class="footer-row sub-totals"><td class="f-col-1">${group.label} :</td><td class="f-col-2">${formatCategoryDisplay(firstHalf) || '&nbsp;'}</td><td class="f-col-3">${formatCategoryDisplay(secondHalf) || '&nbsp;'}</td><td class="f-col-4">${col4Html}</td></tr>`;
         };
-        // owe 行：欠款 = 应发 − 实发（仅统计记录了实发的行），位于后厨和起台两行上面
+        // 欠款行：已发记法 = 应发 − 已发，欠款记法 = 直接填的欠款；只统计正数，位于后厨和起台两行上面
         let oweSum1 = 0;
         let oweSum2 = 0;
         const oweData = Array.isArray(data.salaryOwe) ? data.salaryOwe : [];
         for (let i = 0; i < Math.min(salaryRowsSnapshot.length, oweData.length); i++) {
             const ow = oweData[i] || [];
-            [1, 2].forEach((col) => {
-                const paidText = normalizeEditableCellText(ow[col - 1]);
-                if (paidText === '') return;
-                const owe = parseVal((salaryRowsSnapshot[i] || [])[col]) - parseVal(paidText);
-                if (owe > 0) {
-                    if (col === 1) oweSum1 += owe;
-                    else oweSum2 += owe;
-                }
-            });
+            oweSum1 += computeHalfOwe((salaryRowsSnapshot[i] || [])[1], ow[0], ow[3]);
+            oweSum2 += computeHalfOwe((salaryRowsSnapshot[i] || [])[2], ow[1], ow[4]);
         }
         const hasOwe = oweSum1 !== 0 || oweSum2 !== 0;
         const oweRow = hasOwe
-            ? `<tr class="footer-row sub-totals owe-sub-total"><td class="f-col-1">owe :</td><td class="f-col-2">${formatCategoryDisplay(oweSum1) || '&nbsp;'}</td><td class="f-col-3">${formatCategoryDisplay(oweSum2) || '&nbsp;'}</td></tr>`
+            ? `<tr class="footer-row sub-totals owe-sub-total"><td class="f-col-1">欠款 :</td><td class="f-col-2">${formatCategoryDisplay(oweSum1) || '&nbsp;'}</td><td class="f-col-3">${formatCategoryDisplay(oweSum2) || '&nbsp;'}</td><td class="f-col-4">${formatCategoryDisplay(oweSum1 + oweSum2) || '&nbsp;'}</td></tr>`
             : '';
         const groupRows = [oweRow, buildGroupRow(groups[1]), buildGroupRow(groups[0])].filter(Boolean);
         salaryGroupSummary.innerHTML = groupRows.join('');
@@ -3752,6 +3863,7 @@ const updateExpenseTotals = (shouldPersist = true) => {
         if (summaryTable) summaryTable.classList.toggle('has-rows', groupRows.length > 0);
         requestAnimationFrame(alignSalaryCellsWithHeaders);
     }
+    scheduleSalaryDualPosition();
 
     let costInSum = 0;
     let costOutSum = 0;
@@ -3986,6 +4098,15 @@ const setupExcelInteraction = (containerSelector) => {
                     li.dataset.editWasEmpty = (!myText && !sibText) ? 'true' : 'false';
                 }
             }
+            // 起台金额格：点击打开时薪×小时×天数小面板，不再直接进入编辑。
+            if (
+                containerSelector === '#expenseLayer'
+                && (this.dataset.type === 'salary' || this.dataset.type === 'salary-check')
+                && isSalaryHostAmountCell(this)
+            ) {
+                openSalaryHostCalcPanel(this);
+                return;
+            }
             this.contentEditable = 'true';
             this.classList.add('editing');
             this.focus();
@@ -4059,6 +4180,10 @@ function scheduleSalaryRowHeightSync() {
 }
 
 function panelRefreshSalary(data) {
+    const hostCalcLayerEl = document.getElementById('salaryHostCalcLayer');
+    if (typeof closeSalaryHostCalcPanel === 'function' && hostCalcLayerEl && !hostCalcLayerEl.hidden) {
+        closeSalaryHostCalcPanel({ apply: false });
+    }
     ensureSalaryCheckRows(data);
     const salaryLayout = ensureSalaryLayout(data);
     const salaryBody = document.getElementById('salaryTableBody');
@@ -4102,19 +4227,17 @@ function panelRefreshSalary(data) {
             }
         }
         tr.appendChild(rowTotalTd);
-        // 实发欠款：工资页=应发，备注页=实发，欠款 = 应发 − 实发（未记录实发 → 不欠款）
+        // 欠款徽标：已发记法取 应发 − 已发，欠款记法直接取填写的欠款；未记录或 ≤0 → 不显示
         const oweRow = Array.isArray(data.salaryOwe) ? (data.salaryOwe[i] || null) : null;
         if (oweRow) {
             [1, 2].forEach((col) => {
-                const paidText = normalizeEditableCellText(oweRow[col - 1]);
-                if (paidText === '') return; // 未记录实发 → 默认不欠款
-                const owe = parseVal(row[col]) - parseVal(paidText);
-                if (owe > 0) {
+                const owed = computeHalfOwe(row[col], oweRow[col - 1], oweRow[col + 2]);
+                if (owed > 0) {
                     const td = tr.children[col];
                     if (td) {
                         const badge = document.createElement('span');
                         badge.className = 'owe-badge';
-                        badge.textContent = 'owe ' + formatCategoryDisplay(owe);
+                        badge.textContent = '欠款 ' + formatCategoryDisplay(owed);
                         td.appendChild(badge);
                     }
                 }
@@ -4154,11 +4277,7 @@ function panelRefreshSalaryCheck(data) {
             tr.appendChild(td);
         });
 
-        const rowTotalTd = document.createElement('td');
-        const rowTotal = salaryCombinedAmount(cashRow, checkRow, 1) + salaryCombinedAmount(cashRow, checkRow, 2);
-        const rowHasAmount = rowTotal !== 0;
-        rowTotalTd.innerHTML = `<span class="static-cell">${rowHasAmount ? (formatCategoryDisplay(rowTotal) || '&nbsp;') : '&nbsp;'}</span>`;
-        tr.appendChild(rowTotalTd);
+        tr.appendChild(document.createElement('td'));
         salaryBody.appendChild(tr);
     }
     updateSalaryCheckTotals(false);
@@ -4175,6 +4294,11 @@ function panelRefreshSalaryCheck(data) {
 const oweModeBtn = document.getElementById('oweModeBtn');
 const salaryPayModeBtn = document.getElementById('salaryPayModeBtn');
 const oweView = document.getElementById('oweView');
+const expenseTitleSubEl = document.getElementById('expenseTitleSub');
+
+function updateExpenseTitleSub(subText) {
+    if (expenseTitleSubEl) expenseTitleSubEl.textContent = subText;
+}
 
 function applySalaryPayPanelView(isCashView) {
     const wrap = document.querySelector('#expenseLayer .expense-wrap');
@@ -4195,6 +4319,7 @@ function resetSalaryPayModeBtn() {
     salaryPayModeBtn.classList.remove('is-check');
     salaryPayModeBtn.classList.add('is-cash');
     salaryPayModeBtn.setAttribute('aria-pressed', 'false');
+    updateExpenseTitleSub('(cash)');
     applySalaryPayPanelView(true);
 }
 
@@ -4209,6 +4334,908 @@ if (expenseLayerEl) {
     });
 }
 
+//#region 起台 · 时薪日历小面板
+// 顶部按星期天 → 星期六，共 7 列。
+// 球色：完整=#ff8f84，左半球(1-15)=#fb923c，右半球(16-月底)=#38bdf8
+const SALARY_HOST_WEEKDAY_LABELS = ['日', '一', '二', '三', '四', '五', '六'];
+const salaryHostCalcLayer = document.getElementById('salaryHostCalcLayer');
+const salaryHostCalcToggleBtn = document.getElementById('salaryHostCalcToggleBtn');
+const salaryHostUnitList = document.getElementById('salaryHostUnitList');
+const salaryHostWageInput = document.getElementById('salaryHostWageInput');
+const salaryHostWageWrap = document.getElementById('salaryHostWageWrap');
+const salaryHostWageSaveBtn = document.getElementById('salaryHostWageSaveBtn');
+const salaryHostCalendar = document.getElementById('salaryHostCalendar');
+const SALARY_HOST_TAX_RATE = 0.874;
+let salaryHostRateHoursCache = { rate: '', hours: '' };
+let salaryHostRateHoursLoaded = false;
+
+function syncSalaryHostToolbarMode() {
+    const toolbar = document.querySelector('#expenseLayer .salary-host-toolbar');
+    if (!toolbar) return;
+    toolbar.classList.toggle('is-calc-open', salaryHostCalcState.mode !== 'idle');
+}
+
+/** A 组时薪/小时：从数据库 prefs 加载（不是浏览器本地） */
+async function loadSalaryHostRateHours() {
+    if (salaryHostRateHoursLoaded) return salaryHostRateHoursCache;
+    const data = await loadAppPref(APP_PREF_KEYS.SALARY_HOST_RATE_HOURS);
+    if (data && typeof data === 'object') {
+        salaryHostRateHoursCache = {
+            rate: data.rate != null ? String(data.rate) : '',
+            hours: data.hours != null ? String(data.hours) : '',
+        };
+    } else {
+        salaryHostRateHoursCache = { rate: '', hours: '' };
+    }
+    salaryHostRateHoursLoaded = true;
+    return salaryHostRateHoursCache;
+}
+
+/** A 组写入数据库 prefs（与工资保存同步调用） */
+function saveSalaryHostRateHours() {
+    salaryHostRateHoursCache = {
+        rate: salaryHostCalcState.rate || '',
+        hours: salaryHostCalcState.hours || '',
+    };
+    queueAppPrefSave(APP_PREF_KEYS.SALARY_HOST_RATE_HOURS, salaryHostRateHoursCache);
+}
+
+const salaryHostCalcState = {
+    targetCell: null,
+    // 'idle' | 'full' | 'split'
+    mode: 'idle',
+    // 当前选中的天数单元 id；null = 未选中，需先点一下再操作
+    activeUnitId: null,
+    // 时薪/小时共用一组
+    rate: '',
+    hours: '',
+    // 右侧圆+天数；拆球只拆这里
+    units: [],
+    // 日历涂抹层：白纸上叠色，只涂不擦
+    // day -> { paint: null|'full'|'left'|'right', removed: false }
+    calMarks: {},
+    syncingDays: false,
+    // 仅工具栏空闲态工资框手动输入时用；开计算器后改走 unit.wageManual
+    wageManual: false,
+    // 打开面板时格子里的原值；保存按钮只在「写出了不同的新内容」时出现
+    openedWageValue: '',
+};
+
+/** 日历四态：白(未碰) / 上半月色 / 下半月色 / 周日色；灰=星期按钮移除 */
+function getSalaryHostCalMark(day) {
+    const mark = salaryHostCalcState.calMarks[day];
+    if (mark) return mark;
+    return { paint: null, removed: false };
+}
+
+function setSalaryHostCalMark(day, patch) {
+    const prev = getSalaryHostCalMark(day);
+    salaryHostCalcState.calMarks[day] = {
+        paint: Object.prototype.hasOwnProperty.call(patch, 'paint') ? patch.paint : prev.paint,
+        removed: Object.prototype.hasOwnProperty.call(patch, 'removed') ? patch.removed : prev.removed,
+    };
+}
+
+function getSalaryHostPaintTone() {
+    if (salaryHostCalcState.mode === 'full') return 'full';
+    const unit = getSalaryHostActiveUnit();
+    // 双行：必须是显色行且为当前画笔，才给日历上色
+    if (!unit || !unit.rowOn) return null;
+    return unit.kind === 'full' ? 'full' : unit.kind;
+}
+
+function isSalaryHostCalDaySelected(day, tone) {
+    const mark = getSalaryHostCalMark(day);
+    return !!(mark.paint === tone && !mark.removed);
+}
+
+function isSalaryHostCalDayRemoved(day) {
+    return !!getSalaryHostCalMark(day).removed;
+}
+
+function isSalaryHostCalDayBlank(day) {
+    const mark = getSalaryHostCalMark(day);
+    return !mark.paint && !mark.removed;
+}
+
+function paintSalaryHostCalDay(day, tone) {
+    // 选中色：绿/上/下；碰过后不能回白
+    if (!day || !tone) return;
+    setSalaryHostCalMark(day, { paint: tone, removed: false });
+}
+
+function removeSalaryHostCalDay(day, tone) {
+    // 灰：筛掉；挂灰后行快选碰不到（手动除外）
+    if (!day) return;
+    const prev = getSalaryHostCalMark(day);
+    setSalaryHostCalMark(day, {
+        paint: prev.paint || tone || 'full',
+        removed: true,
+    });
+}
+
+function clearSalaryHostCalDay(day) {
+    // 回白（未选）
+    if (!day) return;
+    delete salaryHostCalcState.calMarks[day];
+}
+
+/** 手动点天：优先级最高。整月 白→绿→灰→绿；双行 白→画笔色→灰→白 */
+function cycleSalaryHostCalDay(day, tone) {
+    if (!day || !tone) return;
+    if (salaryHostCalcState.mode === 'split') {
+        if (isSalaryHostCalDayBlank(day)) {
+            paintSalaryHostCalDay(day, tone);
+            return;
+        }
+        if (!isSalaryHostCalDayRemoved(day)) {
+            removeSalaryHostCalDay(day, tone);
+            return;
+        }
+        clearSalaryHostCalDay(day);
+        return;
+    }
+    // full
+    if (isSalaryHostCalDayBlank(day)) {
+        paintSalaryHostCalDay(day, tone);
+        return;
+    }
+    if (!isSalaryHostCalDayRemoved(day)) {
+        removeSalaryHostCalDay(day, tone);
+        return;
+    }
+    paintSalaryHostCalDay(day, tone);
+}
+
+function clearSalaryHostCalMarks() {
+    salaryHostCalcState.calMarks = {};
+}
+
+/** 行快选：自己半月内、非灰 → 涂成该行色 */
+function selectSalaryHostRow(unit) {
+    if (!unit || unit.kind === 'full') return;
+    unit.rowOn = true;
+    salaryHostCalcState.activeUnitId = unit.id;
+    const tone = unit.kind;
+    const range = getSalaryHostHalfRange(tone);
+    for (let day = range.start; day <= range.end; day++) {
+        if (isSalaryHostCalDayRemoved(day)) continue;
+        paintSalaryHostCalDay(day, tone);
+    }
+    syncSalaryHostUnitsFromCalMarks();
+    renderSalaryHostUnits();
+    renderSalaryHostCalendar();
+    recomputeSalaryHostWageFromUnits();
+}
+
+/** 行取消：能快选哪些天就能清哪些天（半月内非灰 → 回白） */
+function deselectSalaryHostRow(unit) {
+    if (!unit || unit.kind === 'full') return;
+    unit.rowOn = false;
+    if (salaryHostCalcState.activeUnitId === unit.id) {
+        const other = salaryHostCalcState.units.find((item) => item.rowOn && item.id !== unit.id);
+        salaryHostCalcState.activeUnitId = other ? other.id : null;
+    }
+    const range = getSalaryHostHalfRange(unit.kind);
+    for (let day = range.start; day <= range.end; day++) {
+        if (isSalaryHostCalDayRemoved(day)) continue;
+        clearSalaryHostCalDay(day);
+    }
+    syncSalaryHostUnitsFromCalMarks();
+    renderSalaryHostUnits();
+    renderSalaryHostCalendar();
+    recomputeSalaryHostWageFromUnits();
+}
+
+/**
+ * 点行（除球）：
+ * - 未显色 → 显色 + 快选 + 成为画笔
+ * - 已显色但不是画笔 → 只抢画笔
+ * - 已是画笔 → 取消显色
+ */
+function toggleSalaryHostRow(unit) {
+    if (!unit || unit.kind === 'full') return;
+    if (!unit.rowOn) {
+        selectSalaryHostRow(unit);
+        return;
+    }
+    if (salaryHostCalcState.activeUnitId !== unit.id) {
+        salaryHostCalcState.activeUnitId = unit.id;
+        renderSalaryHostUnits();
+        renderSalaryHostCalendar();
+        return;
+    }
+    deselectSalaryHostRow(unit);
+}
+
+function syncSalaryHostUnitsFromCalMarks() {
+    salaryHostCalcState.units.forEach((unit) => {
+        const tone = unit.kind === 'full' ? 'full' : unit.kind;
+        const next = new Set();
+        Object.keys(salaryHostCalcState.calMarks).forEach((key) => {
+            const day = Number(key);
+            if (!Number.isFinite(day)) return;
+            const mark = salaryHostCalcState.calMarks[key];
+            if (!mark || mark.removed) return;
+            if (mark.paint === tone) next.add(day);
+        });
+        unit.selectedDays = next;
+        unit.days = next.size ? String(next.size) : '';
+        unit.wageManual = false;
+        const daysInput = salaryHostUnitList
+            ? salaryHostUnitList.querySelector(`.salary-host-line[data-unit-id="${unit.id}"] .salary-host-days`)
+            : null;
+        if (daysInput) daysInput.value = unit.days;
+    });
+}
+
+function createSalaryHostUnit(kind) {
+    return {
+        id: `${kind}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        kind, // full | left | right
+        days: '',
+        selectedDays: new Set(),
+        rowOn: false, // 双行：行显色（可两行同时开）；画笔另看 activeUnitId
+        taxed: false,
+        wage: '',
+        wageManual: false,
+    };
+}
+
+function getSalaryHostSectionRange(data) {
+    const layout = ensureSalaryLayout(data || monthData[currentMonth] || {});
+    const start = Math.max(0, Number(layout.firstRows) || SALARY_DEFAULT_FIRST_ROWS);
+    const len = Math.max(1, Number(layout.secondRows) || SALARY_DEFAULT_SECOND_ROWS);
+    return { start, end: start + len - 1 };
+}
+
+function isSalaryHostAmountCell(cell) {
+    if (!cell) return false;
+    const col = Number(cell.dataset.col);
+    const row = Number(cell.dataset.row);
+    if (!Number.isFinite(row) || (col !== 1 && col !== 2)) return false;
+    const range = getSalaryHostSectionRange(monthData[currentMonth] || {});
+    return row >= range.start && row <= range.end;
+}
+
+function parseSalaryHostNumber(value) {
+    const text = String(value == null ? '' : value).replace(/,/g, '').trim();
+    if (!text) return null;
+    const num = Number(text);
+    return Number.isFinite(num) ? num : null;
+}
+
+function formatSalaryHostWage(value) {
+    if (!Number.isFinite(value)) return '';
+    return String(Math.round(value));
+}
+
+function getSalaryHostActiveUnit() {
+    if (!salaryHostCalcState.activeUnitId) return null;
+    return salaryHostCalcState.units.find((unit) => unit.id === salaryHostCalcState.activeUnitId) || null;
+}
+
+function getSalaryHostHalfRange(kind) {
+    const daysInMonth = getDaysInMonth(Number(currentMonth) || 0);
+    if (kind === 'left') return { start: 1, end: Math.min(15, daysInMonth) };
+    if (kind === 'right') return { start: 16, end: daysInMonth };
+    return { start: 1, end: daysInMonth };
+}
+
+function fillSalaryHostUnitAutoDays(unit) {
+    const tone = unit.kind === 'full' ? 'full' : unit.kind;
+    const range = getSalaryHostHalfRange(tone === 'full' ? 'full' : tone);
+    for (let day = range.start; day <= range.end; day++) {
+        paintSalaryHostCalDay(day, tone);
+    }
+    syncSalaryHostUnitsFromCalMarks();
+}
+
+function syncSalaryHostWageReadyState() {
+    if (salaryHostWageWrap) {
+        const current = normalizeEditableCellText(salaryHostWageInput ? salaryHostWageInput.value : '');
+        const opened = normalizeEditableCellText(salaryHostCalcState.openedWageValue);
+        // 有内容且与打开时不同 = 新内容，才显示保存
+        salaryHostWageWrap.classList.toggle('ready', !!current && current !== opened);
+    }
+    if (!salaryHostUnitList) return;
+    const saveRow = salaryHostUnitList.querySelector('.salary-host-lines-save');
+    if (saveRow) {
+        const anyWage = salaryHostCalcState.units.some((unit) => !!(unit.wage && String(unit.wage).trim()));
+        saveRow.classList.toggle('ready', anyWage);
+    }
+}
+
+function getSalaryHostUnitFromEl(el) {
+    if (!el) return null;
+    const line = el.closest('.salary-host-line');
+    const unitId = line ? line.dataset.unitId : (el.dataset ? el.dataset.unitId : '');
+    if (!unitId) return null;
+    return salaryHostCalcState.units.find((item) => item.id === unitId) || null;
+}
+
+function getSalaryHostUnitWageText(unit) {
+    if (!unit) return '';
+    const manual = normalizeEditableCellText(unit.wage || '');
+    if (unit.wageManual && manual) return manual;
+    const computed = computeSalaryHostUnitWage(unit);
+    if (computed != null) return formatSalaryHostWage(computed);
+    return manual;
+}
+
+function computeSalaryHostUnitWage(unit) {
+    const rate = parseSalaryHostNumber(salaryHostCalcState.rate);
+    const hours = parseSalaryHostNumber(salaryHostCalcState.hours);
+    const days = parseSalaryHostNumber(unit.days);
+    if (rate == null || hours == null || days == null) return null;
+    // A(时薪) × B(小时) × 天数；点税后再 × 0.874
+    let wage = rate * hours * days;
+    if (unit.taxed) wage *= SALARY_HOST_TAX_RATE;
+    return wage;
+}
+
+function recomputeSalaryHostWageFromUnits() {
+    salaryHostCalcState.units.forEach((unit) => {
+        const taxBtn = salaryHostUnitList
+            ? salaryHostUnitList.querySelector(`.salary-host-tax-btn[data-unit-id="${unit.id}"]`)
+            : null;
+        if (taxBtn) taxBtn.classList.toggle('is-active', !!unit.taxed);
+
+        const wageInput = salaryHostUnitList
+            ? salaryHostUnitList.querySelector(`.salary-host-wage[data-unit-id="${unit.id}"]`)
+            : null;
+        if (unit.wageManual) {
+            if (wageInput) wageInput.classList.toggle('is-taxed', !!unit.taxed);
+            return;
+        }
+        const wage = computeSalaryHostUnitWage(unit);
+        unit.wage = wage == null ? '' : formatSalaryHostWage(wage);
+        if (wageInput) {
+            wageInput.value = unit.wage;
+            wageInput.classList.toggle('is-taxed', !!unit.taxed);
+        }
+    });
+    syncSalaryHostWageReadyState();
+}
+
+function getSalaryHostDaysInWeekday(weekday) {
+    const year = Number(currentYear) || new Date().getFullYear();
+    const month = Number(currentMonth) || 0;
+    const daysInMonth = getDaysInMonth(month);
+    const firstWeekday = new Date(year, month, 1).getDay();
+    const days = [];
+    for (let day = 1; day <= daysInMonth; day++) {
+        if ((firstWeekday + day - 1) % 7 === weekday) days.push(day);
+    }
+    return days;
+}
+
+function syncSalaryHostWeekdayHeaderState() {
+    if (!salaryHostCalendar) return;
+    const tone = getSalaryHostPaintTone() || 'full';
+    const split = salaryHostCalcState.mode === 'split';
+    salaryHostCalendar.querySelectorAll('.salary-host-cal-hd[data-weekday]').forEach((btn) => {
+        const weekday = Number(btn.dataset.weekday);
+        const days = getSalaryHostDaysInWeekday(weekday);
+        const allRemoved = days.length > 0 && days.every((day) => isSalaryHostCalDayRemoved(day));
+        const allSelected = !split && days.length > 0 && days.every((day) => isSalaryHostCalDaySelected(day, tone));
+        // 双行星期：灰高亮；整月星期：绿/灰高亮
+        btn.classList.toggle('is-on', allSelected);
+        btn.classList.toggle('is-active', allRemoved);
+        btn.setAttribute('aria-pressed', (split ? allRemoved : (allSelected || allRemoved)) ? 'true' : 'false');
+    });
+}
+
+function renderSalaryHostCalendar() {
+    if (!salaryHostCalendar) return;
+    const year = Number(currentYear) || new Date().getFullYear();
+    const month = Number(currentMonth) || 0;
+    const daysInMonth = getDaysInMonth(month);
+    const firstWeekday = new Date(year, month, 1).getDay();
+    const today = new Date();
+    const isCurrentMonthView = today.getFullYear() === year && today.getMonth() === month;
+    const todayDate = today.getDate();
+    const calcClosed = salaryHostCalcState.mode === 'idle' || !salaryHostCalcState.units.length;
+
+    const weekdayCells = SALARY_HOST_WEEKDAY_LABELS.map((label, weekday) => {
+        const sundayClass = weekday === 0 ? ' is-sunday' : '';
+        return `<button type="button" class="salary-host-cal-hd${sundayClass}" data-weekday="${weekday}" aria-pressed="false">${label}</button>`;
+    });
+
+    const dayCells = [];
+    for (let i = 0; i < firstWeekday; i++) {
+        const sundayClass = i === 0 ? ' is-sunday' : '';
+        dayCells.push(`<div class="salary-host-cal-day is-empty${sundayClass}" aria-hidden="true"></div>`);
+    }
+    for (let day = 1; day <= daysInMonth; day++) {
+        const weekday = (firstWeekday + day - 1) % 7;
+        const mark = getSalaryHostCalMark(day);
+        const sundayClass = weekday === 0 ? ' is-sunday' : '';
+        let extra = '';
+        // 显示优先级：灰 > 涂抹色 > 未开计算器时默认选中当天 > 周日色 > 白
+        if (mark.removed) {
+            extra = ' is-removed';
+        } else if (mark.paint) {
+            extra = ` is-selected tone-${mark.paint}`;
+        } else if (calcClosed && isCurrentMonthView && day === todayDate) {
+            extra = ' is-selected tone-full is-today';
+        } else if (weekday === 0) {
+            extra = ' is-sunday-base';
+        } else {
+            extra = ' is-blank';
+        }
+        const pressed = (mark.paint && !mark.removed) || (calcClosed && isCurrentMonthView && day === todayDate) ? 'true' : 'false';
+        dayCells.push(
+            `<button type="button" class="salary-host-cal-day${extra}${sundayClass}" data-day="${day}" data-weekday="${weekday}" aria-pressed="${pressed}">${day}</button>`
+        );
+    }
+    const trailing = (7 - ((firstWeekday + daysInMonth) % 7)) % 7;
+    for (let i = 0; i < trailing; i++) {
+        const weekday = (firstWeekday + daysInMonth + i) % 7;
+        const sundayClass = weekday === 0 ? ' is-sunday' : '';
+        dayCells.push(`<div class="salary-host-cal-day is-empty${sundayClass}" aria-hidden="true"></div>`);
+    }
+    salaryHostCalendar.innerHTML =
+        `<div class="salary-host-cal-weekdays">${weekdayCells.join('')}</div>`
+        + `<div class="salary-host-cal-grid">${dayCells.join('')}</div>`;
+    syncSalaryHostWeekdayHeaderState();
+}
+
+function buildSalaryHostLineHtml(unit, isBrush) {
+    const ballClass = unit.kind === 'full' ? 'is-full' : (unit.kind === 'left' ? 'is-left' : 'is-right');
+    const ballLabel = unit.kind === 'full' ? '整月计算' : (unit.kind === 'left' ? '前半月' : '后半月');
+    const taxActive = unit.taxed ? ' is-active' : '';
+    const wageTaxed = unit.taxed ? ' is-taxed' : '';
+    const isOn = unit.kind === 'full' ? true : !!unit.rowOn;
+    const onClass = isOn ? ' is-on' : '';
+    const brushClass = isBrush ? ' is-brush' : '';
+    return `
+        <div class="salary-host-line${onClass}${brushClass}" data-unit-id="${unit.id}" data-kind="${unit.kind}">
+            <div class="salary-host-day-row${onClass}${brushClass}">
+                <button type="button" class="salary-host-ball ${ballClass}" data-ball-kind="${unit.kind}" aria-label="${ballLabel}"></button>
+                <input class="salary-host-input salary-host-days" type="text" inputmode="numeric" placeholder="天数" maxlength="4" autocomplete="off" value="${escapeHtml(unit.days)}">
+            </div>
+            <button type="button" class="salary-host-tax-btn${taxActive}" data-unit-id="${unit.id}" aria-label="税">税</button>
+            <div class="salary-host-wage-wrap">
+                <input class="salary-host-wage${wageTaxed}" data-unit-id="${unit.id}" type="text" inputmode="decimal" placeholder="工资" maxlength="6" autocomplete="off" spellcheck="false" value="${escapeHtml(unit.wage)}">
+            </div>
+        </div>
+    `;
+}
+
+function renderSalaryHostUnits() {
+    if (!salaryHostUnitList || !salaryHostCalcToggleBtn) return;
+    const hasUnits = salaryHostCalcState.units.length > 0;
+    salaryHostCalcToggleBtn.hidden = hasUnits;
+    salaryHostCalcToggleBtn.setAttribute('aria-pressed', hasUnits ? 'true' : 'false');
+    salaryHostUnitList.hidden = !hasUnits;
+    syncSalaryHostToolbarMode();
+    if (!hasUnits) {
+        salaryHostUnitList.innerHTML = '';
+        return;
+    }
+    const lines = salaryHostCalcState.units
+        .map((unit) => buildSalaryHostLineHtml(unit, unit.id === salaryHostCalcState.activeUnitId && (unit.kind === 'full' || unit.rowOn)))
+        .join('');
+    const anyWage = salaryHostCalcState.units.some((unit) => !!(unit.wage && String(unit.wage).trim()));
+    const saveReady = anyWage;
+    salaryHostUnitList.innerHTML = `
+        <div class="salary-host-rate-hours">
+            <input class="salary-host-input salary-host-rate" type="text" inputmode="decimal" placeholder="时薪" maxlength="4" autocomplete="off" value="${escapeHtml(salaryHostCalcState.rate)}">
+            <span class="salary-host-op" aria-hidden="true">×</span>
+            <input class="salary-host-input salary-host-hours" type="text" inputmode="decimal" placeholder="小时" maxlength="4" autocomplete="off" value="${escapeHtml(salaryHostCalcState.hours)}">
+        </div>
+        <div class="salary-host-lines-stack">
+            ${lines}
+            <div class="salary-host-lines-save${saveReady ? ' ready' : ''}">
+                <button type="button" class="salary-host-save-btn" aria-label="保存工资">保存</button>
+            </div>
+        </div>
+    `;
+}
+
+function setSalaryHostActiveUnit(unitId) {
+    salaryHostCalcState.activeUnitId = unitId;
+    renderSalaryHostUnits();
+    renderSalaryHostCalendar();
+}
+
+async function openSalaryHostFullMode() {
+    const unit = createSalaryHostUnit('full');
+    const saved = await loadSalaryHostRateHours();
+    clearSalaryHostCalMarks();
+    salaryHostCalcState.mode = 'full';
+    salaryHostCalcState.rate = saved.rate || '';
+    salaryHostCalcState.hours = saved.hours || '';
+    salaryHostCalcState.units = [unit];
+    // 绿球整月：日历全白未选；点日历用绿色笔；A 组从数据库回填
+    salaryHostCalcState.activeUnitId = unit.id;
+    salaryHostCalcState.wageManual = false;
+    if (salaryHostWageInput) salaryHostWageInput.value = '';
+    renderSalaryHostUnits();
+    renderSalaryHostCalendar();
+    recomputeSalaryHostWageFromUnits();
+}
+
+function splitSalaryHostFullBall() {
+    // 拆双行：默认全未选、白底；不预涂日历
+    const left = createSalaryHostUnit('left');
+    const right = createSalaryHostUnit('right');
+    clearSalaryHostCalMarks();
+    salaryHostCalcState.mode = 'split';
+    salaryHostCalcState.units = [left, right];
+    salaryHostCalcState.activeUnitId = null;
+    salaryHostCalcState.wageManual = false;
+    renderSalaryHostUnits();
+    renderSalaryHostCalendar();
+    recomputeSalaryHostWageFromUnits();
+}
+
+function removeSalaryHostUnit(unitId) {
+    salaryHostCalcState.units = salaryHostCalcState.units.filter((unit) => unit.id !== unitId);
+    if (salaryHostCalcState.activeUnitId === unitId) salaryHostCalcState.activeUnitId = null;
+    if (!salaryHostCalcState.units.length) {
+        salaryHostCalcState.mode = 'idle';
+        salaryHostCalcState.rate = '';
+        salaryHostCalcState.hours = '';
+        salaryHostCalcState.wageManual = false;
+        if (salaryHostWageInput) salaryHostWageInput.value = '';
+    } else {
+        salaryHostCalcState.mode = 'split';
+    }
+    renderSalaryHostUnits();
+    renderSalaryHostCalendar();
+    recomputeSalaryHostWageFromUnits();
+    syncSalaryHostWageReadyState();
+}
+
+function handleSalaryHostBallClick(unit) {
+    if (!unit) return;
+    // 完整球：拆双行
+    if (unit.kind === 'full') {
+        splitSalaryHostFullBall();
+        return;
+    }
+    // 半球球：直接移除该行
+    removeSalaryHostUnit(unit.id);
+}
+
+function toggleSalaryHostWeekdayColumn(weekday) {
+    if (salaryHostCalcState.mode === 'idle') return;
+    const days = getSalaryHostDaysInWeekday(weekday);
+    if (!days.length) return;
+
+    if (salaryHostCalcState.mode === 'split') {
+        // 双行：整列 灰 ↔ 白
+        const allGray = days.every((day) => isSalaryHostCalDayRemoved(day));
+        if (allGray) days.forEach((day) => clearSalaryHostCalDay(day));
+        else days.forEach((day) => removeSalaryHostCalDay(day, getSalaryHostPaintTone() || 'left'));
+    } else {
+        // 整月星期批量：先全灰，再全绿
+        const tone = 'full';
+        const allGray = days.every((day) => isSalaryHostCalDayRemoved(day));
+        if (allGray) days.forEach((day) => paintSalaryHostCalDay(day, tone));
+        else days.forEach((day) => removeSalaryHostCalDay(day, tone));
+    }
+    syncSalaryHostUnitsFromCalMarks();
+    renderSalaryHostUnits();
+    renderSalaryHostCalendar();
+    recomputeSalaryHostWageFromUnits();
+}
+
+function applySalaryHostTaxToggle(unit) {
+    // 白=不加税；上色=×0.874。始终可切换，有完整公式时重算工资
+    if (!unit) return;
+    unit.taxed = !unit.taxed;
+    unit.wageManual = false;
+    recomputeSalaryHostWageFromUnits();
+}
+
+function resetSalaryHostCalcForm() {
+    salaryHostCalcState.mode = 'idle';
+    salaryHostCalcState.activeUnitId = null;
+    salaryHostCalcState.rate = '';
+    salaryHostCalcState.hours = '';
+    salaryHostCalcState.units = [];
+    salaryHostCalcState.wageManual = false;
+    salaryHostCalcState.openedWageValue = '';
+    clearSalaryHostCalMarks();
+    if (salaryHostWageInput) {
+        salaryHostWageInput.value = '';
+        salaryHostWageInput.classList.remove('is-taxed');
+    }
+    renderSalaryHostUnits();
+    renderSalaryHostCalendar();
+    syncSalaryHostWageReadyState();
+}
+
+function setSalaryHostDomCellValue(type, rowIndex, colIndex, valueText) {
+    const root = type === 'salary-check' ? '#salaryTableBodyFull' : '#salaryTableBody';
+    const el = document.querySelector(
+        `${root} .editable-cell[data-type="${type}"][data-row="${rowIndex}"][data-col="${colIndex}"]`
+    );
+    if (el) el.textContent = valueText;
+}
+
+function applySalaryHostWageToTarget() {
+    const cell = salaryHostCalcState.targetCell;
+    if (!cell || !document.body.contains(cell)) return;
+    if (isReadonlyMode()) return;
+    const type = cell.dataset.type === 'salary-check' ? 'salary-check' : 'salary';
+    const rowIndex = Number(cell.dataset.row);
+    if (!Number.isFinite(rowIndex)) return;
+
+    const leftUnit = salaryHostCalcState.units.find((unit) => unit.kind === 'left');
+    const rightUnit = salaryHostCalcState.units.find((unit) => unit.kind === 'right');
+    const fullUnit = salaryHostCalcState.units.find((unit) => unit.kind === 'full');
+    let wrote = false;
+
+    if (leftUnit || rightUnit) {
+        const leftText = getSalaryHostUnitWageText(leftUnit);
+        const rightText = getSalaryHostUnitWageText(rightUnit);
+        if (leftText) {
+            setSalaryHostDomCellValue(type, rowIndex, 1, leftText);
+            wrote = true;
+        }
+        if (rightText) {
+            setSalaryHostDomCellValue(type, rowIndex, 2, rightText);
+            wrote = true;
+        }
+        if (!wrote) {
+            // 工具栏空保存 = 删除当前点击格
+            const wageText = normalizeEditableCellText(salaryHostWageInput ? salaryHostWageInput.value : '');
+            setSalaryHostDomCellValue(type, rowIndex, Number(cell.dataset.col) || 1, wageText);
+            wrote = true;
+        }
+    } else {
+        const fullText = fullUnit ? getSalaryHostUnitWageText(fullUnit) : '';
+        const toolbarText = normalizeEditableCellText(salaryHostWageInput ? salaryHostWageInput.value : '');
+        // 有计算结果用结果；否则用工具栏（空=删除）
+        cell.textContent = fullText || toolbarText;
+        wrote = true;
+    }
+    if (!wrote) return;
+
+    // 保存工资时同步把 A 组时薪/小时写入数据库
+    if (salaryHostCalcState.rate || salaryHostCalcState.hours) {
+        saveSalaryHostRateHours();
+    }
+
+    if (type === 'salary-check') {
+        updateSalaryCheckTotals(true);
+        panelRefreshSalaryCheck(monthData[currentMonth] || {});
+        setupExcelInteraction('#expenseLayer');
+        return;
+    }
+    updateExpenseTotals();
+    renderMonthState();
+}
+
+function closeSalaryHostCalcPanel(options = {}) {
+    const applyWage = options.apply !== false;
+    if (!salaryHostCalcLayer || salaryHostCalcLayer.hidden) {
+        salaryHostCalcState.targetCell = null;
+        return;
+    }
+    salaryHostCalcLayer.hidden = true;
+    salaryHostCalcLayer.setAttribute('aria-hidden', 'true');
+    if (applyWage) applySalaryHostWageToTarget();
+    salaryHostCalcState.targetCell = null;
+    resetSalaryHostCalcForm();
+}
+
+async function openSalaryHostCalcPanel(cell) {
+    if (!salaryHostCalcLayer || !cell) return;
+    salaryHostCalcState.targetCell = cell;
+    resetSalaryHostCalcForm();
+    await loadSalaryHostRateHours();
+    // 格子已有数据 → 回填；有旧数据时不显示保存（只有改出新内容才显示）
+    const existing = normalizeEditableCellText(cell.textContent);
+    salaryHostCalcState.openedWageValue = existing;
+    if (salaryHostWageInput) {
+        salaryHostWageInput.value = existing;
+        salaryHostCalcState.wageManual = !!existing;
+    }
+    syncSalaryHostWageReadyState();
+    salaryHostCalcLayer.hidden = false;
+    salaryHostCalcLayer.setAttribute('aria-hidden', 'false');
+    renderSalaryHostCalendar();
+}
+
+if (salaryHostCalcLayer) {
+    salaryHostCalcLayer.addEventListener('click', (e) => {
+        // 点面板外：只关，不写入
+        if (e.target === salaryHostCalcLayer) closeSalaryHostCalcPanel({ apply: false });
+    });
+}
+
+if (salaryHostCalcToggleBtn) {
+    salaryHostCalcToggleBtn.addEventListener('click', () => {
+        openSalaryHostFullMode();
+    });
+}
+
+if (salaryHostUnitList) {
+    salaryHostUnitList.addEventListener('click', (e) => {
+        const taxBtn = e.target.closest('.salary-host-tax-btn');
+        if (taxBtn) {
+            applySalaryHostTaxToggle(getSalaryHostUnitFromEl(taxBtn));
+            return;
+        }
+        if (e.target.closest('.salary-host-save-btn')) {
+            closeSalaryHostCalcPanel({ apply: true });
+            return;
+        }
+        if (e.target.closest('.salary-host-rate-hours')) return;
+
+        const line = e.target.closest('.salary-host-line');
+        if (!line) return;
+        const unit = getSalaryHostUnitFromEl(line);
+        if (!unit) return;
+
+        // 双行：球 / 税 / 工资框 各自处理；容器其余任意位置 = 切换选中
+        const ball = e.target.closest('.salary-host-ball');
+        if (ball) {
+            handleSalaryHostBallClick(unit);
+            return;
+        }
+        if (unit.kind === 'full') return;
+
+        // 工资输入框：不切换行
+        if (e.target.closest('.salary-host-wage')) return;
+
+        // 天数：未显色先显色；已是画笔才允许直接改数
+        if (e.target.closest('.salary-host-days')) {
+            if (!unit.rowOn) {
+                selectSalaryHostRow(unit);
+                e.preventDefault();
+                if (typeof e.target.blur === 'function') e.target.blur();
+                return;
+            }
+            if (salaryHostCalcState.activeUnitId !== unit.id) {
+                salaryHostCalcState.activeUnitId = unit.id;
+                renderSalaryHostUnits();
+                renderSalaryHostCalendar();
+                e.preventDefault();
+                if (typeof e.target.blur === 'function') e.target.blur();
+            }
+            return;
+        }
+
+        // 行容器内其余位置（含空白）：切换选中
+        toggleSalaryHostRow(unit);
+    });
+
+    salaryHostUnitList.addEventListener('focusin', (e) => {
+        const daysInput = e.target.closest('.salary-host-days');
+        if (!daysInput) return;
+        const unit = getSalaryHostUnitFromEl(daysInput);
+        if (!unit || unit.kind === 'full') return;
+        if (!unit.rowOn) {
+            daysInput.blur();
+            selectSalaryHostRow(unit);
+            return;
+        }
+        if (salaryHostCalcState.activeUnitId !== unit.id) {
+            daysInput.blur();
+            salaryHostCalcState.activeUnitId = unit.id;
+            renderSalaryHostUnits();
+            renderSalaryHostCalendar();
+        }
+    });
+
+    salaryHostUnitList.addEventListener('input', (e) => {
+        const wageInput = e.target.closest('.salary-host-wage');
+        if (wageInput) {
+            const unit = getSalaryHostUnitFromEl(wageInput);
+            if (!unit) return;
+            unit.wage = wageInput.value;
+            unit.wageManual = true;
+            unit.taxed = false;
+            wageInput.classList.remove('is-taxed');
+            const taxBtn = salaryHostUnitList.querySelector(`.salary-host-tax-btn[data-unit-id="${unit.id}"]`);
+            if (taxBtn) taxBtn.classList.remove('is-active');
+            syncSalaryHostWageReadyState();
+            return;
+        }
+
+        const input = e.target.closest('.salary-host-input');
+        if (!input) return;
+
+        if (input.classList.contains('salary-host-rate')) {
+            salaryHostCalcState.rate = input.value;
+            salaryHostCalcState.units.forEach((unit) => { unit.wageManual = false; });
+            recomputeSalaryHostWageFromUnits();
+            return;
+        }
+        if (input.classList.contains('salary-host-hours')) {
+            salaryHostCalcState.hours = input.value;
+            salaryHostCalcState.units.forEach((unit) => { unit.wageManual = false; });
+            recomputeSalaryHostWageFromUnits();
+            return;
+        }
+        if (!input.classList.contains('salary-host-days')) return;
+
+        const unit = getSalaryHostUnitFromEl(input);
+        if (!unit) return;
+        if (unit.kind !== 'full' && (!unit.rowOn || salaryHostCalcState.activeUnitId !== unit.id)) return;
+        unit.days = input.value;
+        unit.wageManual = false;
+        recomputeSalaryHostWageFromUnits();
+    });
+
+    salaryHostUnitList.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter') return;
+        if (!e.target.closest('.salary-host-input, .salary-host-wage')) return;
+        e.preventDefault();
+        closeSalaryHostCalcPanel({ apply: true });
+    });
+}
+
+if (salaryHostCalendar) {
+    salaryHostCalendar.addEventListener('click', (e) => {
+        const weekdayBtn = e.target.closest('.salary-host-cal-hd[data-weekday]');
+        if (weekdayBtn) {
+            const weekday = Number(weekdayBtn.dataset.weekday);
+            if (Number.isFinite(weekday)) toggleSalaryHostWeekdayColumn(weekday);
+            return;
+        }
+
+        const dayBtn = e.target.closest('.salary-host-cal-day[data-day]');
+        if (!dayBtn || dayBtn.classList.contains('is-empty')) return;
+        const day = Number(dayBtn.dataset.day);
+        if (!Number.isFinite(day)) return;
+        const tone = getSalaryHostPaintTone();
+        if (!tone) return;
+        // 单日：白→色→灰→色…（操作后不再回白）
+        cycleSalaryHostCalDay(day, tone);
+        syncSalaryHostUnitsFromCalMarks();
+        renderSalaryHostUnits();
+        renderSalaryHostCalendar();
+        recomputeSalaryHostWageFromUnits();
+    });
+}
+
+if (salaryHostWageInput) {
+    const selectSalaryHostWageAll = () => {
+        try { salaryHostWageInput.select(); } catch (_) { }
+    };
+    salaryHostWageInput.addEventListener('focus', () => {
+        requestAnimationFrame(selectSalaryHostWageAll);
+    });
+    salaryHostWageInput.addEventListener('click', () => {
+        selectSalaryHostWageAll();
+    });
+    salaryHostWageInput.addEventListener('input', () => {
+        salaryHostCalcState.wageManual = true;
+        salaryHostWageInput.classList.remove('is-taxed');
+        syncSalaryHostWageReadyState();
+    });
+    salaryHostWageInput.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        const current = normalizeEditableCellText(salaryHostWageInput.value);
+        const opened = normalizeEditableCellText(salaryHostCalcState.openedWageValue);
+        // 有新内容才保存；否则只关
+        closeSalaryHostCalcPanel({ apply: !!(current && current !== opened) });
+    });
+}
+
+if (salaryHostWageSaveBtn) {
+    salaryHostWageSaveBtn.addEventListener('click', () => {
+        closeSalaryHostCalcPanel({ apply: true });
+    });
+}
+
+document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (!salaryHostCalcLayer || salaryHostCalcLayer.hidden) return;
+    e.preventDefault();
+    // Esc：只关，不写入
+    closeSalaryHostCalcPanel({ apply: false });
+});
+//#endregion
+
 if (salaryPayModeBtn) {
     salaryPayModeBtn.addEventListener('click', () => {
         const isCash = salaryPayModeBtn.classList.contains('is-cash');
@@ -4218,6 +5245,7 @@ if (salaryPayModeBtn) {
             salaryPayModeBtn.classList.remove('is-cash');
             salaryPayModeBtn.classList.add('is-check');
             salaryPayModeBtn.setAttribute('aria-pressed', 'true');
+            if (!oweView || oweView.hidden) updateExpenseTitleSub('(支票)');
             applySalaryPayPanelView(false);
             panelRefreshSalaryCheck(monthData[currentMonth] || {});
             setupExcelInteraction('#expenseLayer');
@@ -4227,8 +5255,10 @@ if (salaryPayModeBtn) {
             salaryPayModeBtn.classList.remove('is-check');
             salaryPayModeBtn.classList.add('is-cash');
             salaryPayModeBtn.setAttribute('aria-pressed', 'false');
+            if (!oweView || oweView.hidden) updateExpenseTitleSub('(cash)');
             applySalaryPayPanelView(true);
             panelRefreshSalary(monthData[currentMonth] || {});
+            updateExpenseTotals(false);
             setupExcelInteraction('#expenseLayer');
         }
     });
@@ -4238,38 +5268,75 @@ if (salaryPayModeBtn) {
 function showOweView() {
     if (!oweView) return;
     renderOweTable();
-    resetOweTotals();
+    // 已保存的实发金额要在打开时就参与合计，不能只等用户再编辑一次。
+    recomputeOweTotals();
     const data = monthData[currentMonth] || {};
     if (oweNoteInput) oweNoteInput.value = data.salaryOweNote || '';
     requestAnimationFrame(alignSalaryCellsWithHeaders);
     const wrap = oweView.closest('.expense-wrap');
     if (wrap) wrap.classList.add('owe-mode');
     oweView.hidden = false;
+    updateExpenseTitleSub('(备注)');
 }
 
-// 备注页 Total = 备注页自己填的数字合计（ΣFirst + ΣSecond），随输入实时更新。
-function resetOweTotals() {
-    const f = document.getElementById('oweFirstTotalValue');
-    const s = document.getElementById('oweSecondTotalValue');
-    const t = document.getElementById('oweTotalValue');
-    if (f) f.textContent = '';
-    if (s) s.textContent = '';
-    if (t) t.textContent = '';
+// 备注页每一格有两种记法：已发记法记“已发”（欠款 = 应发 − 已发），欠款记法直接记“欠款”。
+const OWE_MODE_PAID = 'paid';
+const OWE_MODE_OWE = 'owe';
+
+function normalizeOweMode(mode, valueText) {
+    const text = normalizeEditableCellText(valueText);
+    if (text === '') return '';
+    return mode === OWE_MODE_OWE ? OWE_MODE_OWE : OWE_MODE_PAID;
 }
 
+// 某一半月的欠款：已发记法 = 应发 − 已发；欠款记法 = 直接填的欠款。未填或 ≤0 都记 0。
+function computeHalfOwe(payableText, valueText, mode) {
+    const text = normalizeEditableCellText(valueText);
+    if (text === '') return 0;
+    const owed = normalizeOweMode(mode, text) === OWE_MODE_OWE
+        ? parseVal(text)
+        : parseVal(payableText) - parseVal(text);
+    return owed > 0 ? owed : 0;
+}
+
+function oweAmountDisplay(value) {
+    const text = formatCategoryDisplay(value);
+    return text === '' ? '0' : text;
+}
+
+// 备注页 Total = 各行欠款合计（First / Second 各自的欠款之和）。
 function recomputeOweTotals() {
     const f = document.getElementById('oweFirstTotalValue');
     const s = document.getElementById('oweSecondTotalValue');
     const t = document.getElementById('oweTotalValue');
     if (!f || !s || !t) return;
+    const data = monthData[currentMonth] || {};
+    const salaryRows = Array.isArray(data.salaryRows) ? data.salaryRows : [];
     let sum1 = 0;
     let sum2 = 0;
-    document.querySelectorAll('#oweTableBody [data-owe="1"]').forEach((c) => { sum1 += parseVal(c.textContent); });
-    document.querySelectorAll('#oweTableBody [data-owe="2"]').forEach((c) => { sum2 += parseVal(c.textContent); });
+    document.querySelectorAll('#oweTableBody tr[data-salary-idx]').forEach((tr) => {
+        const idx = Number(tr.dataset.salaryIdx);
+        const salaryRow = salaryRows[idx] || ['', '', ''];
+        [1, 2].forEach((half) => {
+            const entry = tr.querySelector(`[data-owe="${half}"]`);
+            if (!entry) return;
+            const owed = computeHalfOwe(salaryRow[half], entry.dataset.oweValue, entry.dataset.oweMode);
+            if (half === 1) sum1 += owed;
+            else sum2 += owed;
+        });
+    });
     const has = sum1 !== 0 || sum2 !== 0;
     f.textContent = has ? formatCategoryDisplay(sum1) : '';
     s.textContent = has ? formatCategoryDisplay(sum2) : '';
     t.textContent = has ? formatCategoryDisplay(sum1 + sum2) : '';
+}
+
+// 月份切换后，备注页若还开着，就按当前月份重画行、合计和备注文字。
+function refreshOweViewForMonth() {
+    if (!oweView || oweView.hidden) return;
+    renderOweTable();
+    recomputeOweTotals();
+    if (oweNoteInput) oweNoteInput.value = (monthData[currentMonth] || {}).salaryOweNote || '';
 }
 
 function hideOweView() {
@@ -4277,35 +5344,88 @@ function hideOweView() {
     oweView.hidden = true;
     const wrap = oweView.closest('.expense-wrap');
     if (wrap) wrap.classList.remove('owe-mode');
+    const isCheck = !!(salaryPayModeBtn && salaryPayModeBtn.classList.contains('is-check'));
+    updateExpenseTitleSub(isCheck ? '(支票)' : '(cash)');
     renderMonthState();
 }
 
-// 渲染欠款模板行：只取已保存员工名字，金额格可点编辑（预览）。
-function renderOweTable() {
-    const body = document.getElementById('oweTableBody');
-    if (!body) return;
+// 备注格里已保存后的显示：同时有欠款与已发时两行显示（欠款在上、已发在下）；欠款记法只显示「欠款 X」。
+function oweEntryDisplayHtml(valueText, mode, payableText) {
+    const text = normalizeEditableCellText(valueText);
+    const realMode = normalizeOweMode(mode, text);
+    if (text === '') return '';
+    if (realMode === OWE_MODE_OWE) {
+        return `<span class="owe-entry-text owe-entry-text-owe">欠款 ${oweAmountDisplay(parseVal(text))}</span>`;
+    }
+    const owed = computeHalfOwe(payableText, text, realMode);
+    const paidHtml = `<span class="owe-entry-text">已发 ${oweAmountDisplay(parseVal(text))}</span>`;
+    if (owed > 0) {
+        return `<span class="owe-entry-stack"><span class="owe-entry-owe">欠款 ${formatCategoryDisplay(owed)}</span>${paidHtml}</span>`;
+    }
+    return paidHtml;
+}
+
+function oweEntryHtml(half, valueText, mode, payableText) {
+    const text = normalizeEditableCellText(valueText);
+    const realMode = normalizeOweMode(mode, text);
+    return `<span class="owe-entry${text ? '' : ' is-empty'}" data-owe="${half}" data-owe-value="${escapeHtml(text)}" data-owe-mode="${realMode}" tabindex="0">${oweEntryDisplayHtml(text, realMode, payableText)}</span>`;
+}
+
+function oweEntryEditorHtml(valueText) {
+    const text = normalizeEditableCellText(valueText);
+    return `<input type="text" class="owe-entry-input" inputmode="decimal" value="${escapeHtml(text)}"><div class="owe-entry-actions"><button type="button" class="owe-entry-btn is-paid" data-owe-action="paid">已发</button><button type="button" class="owe-entry-btn is-owe" data-owe-action="owe">欠款</button></div>`;
+}
+
+// 按格子自己存的值重画内容（取消编辑 / 清空时用）。
+function renderOweEntryInner(entry) {
+    if (!entry) return;
+    const tr = entry.closest('tr');
+    const idx = tr ? Number(tr.dataset.salaryIdx) : -1;
+    const half = Number(entry.dataset.owe);
     const data = monthData[currentMonth] || {};
-    const oweData = Array.isArray(data.salaryOwe) ? data.salaryOwe : [];
-    const rows = (Array.isArray(data.salaryRows) ? data.salaryRows : [])
-        .map((r, i) => ({ idx: i, name: String(sanitizeSalaryRow(r)[0] || '').replace(/\u00a0/g, ' ').trim() }))
-        .filter((o) => o.name !== '')
-        .map((o) => ({ idx: o.idx, name: escapeHtml(o.name) }));
-    body.innerHTML = rows.map((o, idx) => {
-        const saved = oweData[o.idx] || [];
-        const v1 = normalizeEditableCellText(saved[0]);
-        const v2 = normalizeEditableCellText(saved[1]);
-        const status = normalizeEditableCellText(saved[2]);
-        const cell4 = status
-            ? `<span class="owe-status" data-owe="note">${escapeHtml(status)}</span>`
-            : `<button type="button" class="owe-status-clean" data-owe="clean">Clean</button>`;
-        return `
-        <tr data-salary-idx="${o.idx}">
-            <td><span class="owe-name">${o.name}</span></td>
-            <td><span class="editable-cell" data-owe="1">${v1 || '&nbsp;'}</span></td>
-            <td><span class="editable-cell" data-owe="2">${v2 || '&nbsp;'}</span></td>
-            <td>${cell4}</td>
-        </tr>`;
-    }).join('');
+    const salaryRows = Array.isArray(data.salaryRows) ? data.salaryRows : [];
+    const salaryRow = salaryRows[idx] || ['', '', ''];
+    const valueText = normalizeEditableCellText(entry.dataset.oweValue);
+    const mode = normalizeOweMode(entry.dataset.oweMode, valueText);
+    entry.dataset.oweMode = mode;
+    entry.classList.remove('is-editing');
+    entry.classList.toggle('is-empty', !valueText);
+    entry.innerHTML = oweEntryDisplayHtml(valueText, mode, salaryRow[half] || '');
+}
+
+function startOweEntryEdit(entry) {
+    if (!entry || entry.classList.contains('is-editing') || isReadonlyMode()) return;
+    document.querySelectorAll('#oweTableBody .owe-entry.is-editing').forEach((el) => {
+        if (el !== entry) renderOweEntryInner(el);
+    });
+    entry.classList.add('is-editing');
+    entry.innerHTML = oweEntryEditorHtml(entry.dataset.oweValue);
+    const input = entry.querySelector('.owe-entry-input');
+    if (input) {
+        input.focus();
+        input.select();
+    }
+}
+
+// 只有点了「已发 / 欠款」按钮才写入并保存；Esc 或空值回到原值。
+function commitOweEntry(entry, mode) {
+    if (!entry) return;
+    const input = entry.querySelector('.owe-entry-input');
+    const raw = normalizeEditableCellText(input ? input.value : entry.dataset.oweValue);
+    if (raw === '' || !/\d/.test(raw)) {
+        renderOweEntryInner(entry);
+        recomputeOweTotals();
+        return;
+    }
+    entry.dataset.oweValue = raw;
+    entry.dataset.oweMode = mode === OWE_MODE_OWE ? OWE_MODE_OWE : OWE_MODE_PAID;
+    renderOweEntryInner(entry);
+    saveOweData();
+    recomputeOweTotals();
+    refreshSalaryOweViews();
+}
+
+function bindOweTableEvents(body) {
     // Clean 按钮：弹出确认框；移除 = 删除此行记录；已结 = 删除记录并在备注上方写入已结记录
     body.querySelectorAll('[data-owe="clean"]').forEach((btn) => {
         if (btn.dataset.oweBound) return;
@@ -4315,37 +5435,72 @@ function renderOweTable() {
             showOweCleanConfirm();
         });
     });
-    body.querySelectorAll('.editable-cell').forEach((cell) => {
-        if (cell.dataset.oweBound) return;
-        cell.dataset.oweBound = '1';
-        cell.addEventListener('click', function () {
-            if (this.classList.contains('editing')) return;
-            this.contentEditable = 'true';
-            this.classList.add('editing');
-            this.focus();
-            const range = document.createRange();
-            range.selectNodeContents(this);
-            const sel = window.getSelection();
-            sel.removeAllRanges();
-            sel.addRange(range);
-        });
-        cell.addEventListener('blur', function () {
-            this.contentEditable = 'false';
-            this.classList.remove('editing');
-            if (this.textContent.trim() === '') this.innerHTML = '&nbsp;';
-            recomputeOweTotals();
-            saveOweData();
-        });
-        cell.addEventListener('input', function () {
-            if (this.classList.contains('editing')) recomputeOweTotals();
-        });
-        cell.addEventListener('keydown', function (e) {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                this.blur();
-            }
-        });
+    if (body.dataset.oweDelegated) return;
+    body.dataset.oweDelegated = '1';
+    // 点到这个格子外面 = 放弃这次输入（和 Esc 一样）；只有点「已发 / 欠款」才保存。
+    document.addEventListener('click', (e) => {
+        const editing = document.querySelector('#oweTableBody .owe-entry.is-editing');
+        if (!editing) return;
+        const cell = editing.closest('td');
+        if (cell && cell.contains(e.target)) return;
+        renderOweEntryInner(editing);
+        recomputeOweTotals();
     });
+    body.addEventListener('click', (e) => {
+        // 整格都能点开：点在格子空白处时，用所在 td 里的 .owe-entry 兜底。
+        let entry = e.target.closest('.owe-entry');
+        if (!entry) {
+            const td = e.target.closest('td');
+            entry = td ? td.querySelector('.owe-entry') : null;
+        }
+        if (!entry) return;
+        const actionBtn = e.target.closest('[data-owe-action]');
+        if (actionBtn) {
+            // 只有「已发 / 欠款」这两个按钮会保存；点表格其他地方只是打开输入框。
+            commitOweEntry(entry, actionBtn.dataset.oweAction);
+            return;
+        }
+        if (!entry.classList.contains('is-editing')) startOweEntryEdit(entry);
+    });
+    // 只响应 Esc（放弃这次输入）；保存只能点「已发 / 欠款」两个按钮。
+    body.addEventListener('keydown', (e) => {
+        const entry = e.target.closest('.owe-entry');
+        if (!entry || !entry.classList.contains('is-editing')) return;
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            renderOweEntryInner(entry);
+            recomputeOweTotals();
+        }
+    });
+}
+
+// 渲染备注行：只列已保存员工名字；每格点开后可选择「已发」或「欠款」再保存。
+function renderOweTable() {
+    const body = document.getElementById('oweTableBody');
+    if (!body) return;
+    const data = monthData[currentMonth] || {};
+    const oweData = Array.isArray(data.salaryOwe) ? data.salaryOwe : [];
+    const salaryRows = Array.isArray(data.salaryRows) ? data.salaryRows : [];
+    const rows = salaryRows
+        .map((r, i) => ({ idx: i, name: String(sanitizeSalaryRow(r)[0] || '').replace(/\u00a0/g, ' ').trim() }))
+        .filter((o) => o.name !== '')
+        .map((o) => ({ idx: o.idx, name: escapeHtml(o.name) }));
+    body.innerHTML = rows.map((o) => {
+        const saved = oweData[o.idx] || [];
+        const salaryRow = salaryRows[o.idx] || ['', '', ''];
+        const status = normalizeEditableCellText(saved[2]);
+        const cell4 = status
+            ? `<span class="owe-status" data-owe="note">${escapeHtml(status)}</span>`
+            : `<button type="button" class="owe-status-clean" data-owe="clean">Clean</button>`;
+        return `
+        <tr data-salary-idx="${o.idx}">
+            <td><span class="owe-name">${o.name}</span></td>
+            <td>${oweEntryHtml(1, saved[0], saved[3], salaryRow[1])}</td>
+            <td>${oweEntryHtml(2, saved[1], saved[4], salaryRow[2])}</td>
+            <td>${cell4}</td>
+        </tr>`;
+    }).join('');
+    bindOweTableEvents(body);
 }
 
 // Clean 确认框：移除 / 已结
@@ -4363,12 +5518,13 @@ function hideOweCleanConfirm() {
     oweCleanTargetRow = null;
 }
 
-// 清空一行的欠款数字（记录删除后工资页不再显示 owe）
+// 清空一行的欠款记录（记录删除后工资页不再显示欠款）
 function clearOweRow(tr) {
     if (!tr) return;
     tr.querySelectorAll('[data-owe="1"], [data-owe="2"]').forEach((cell) => {
-        cell.textContent = '';
-        cell.innerHTML = '&nbsp;';
+        cell.dataset.oweValue = '';
+        cell.dataset.oweMode = '';
+        renderOweEntryInner(cell);
     });
 }
 
@@ -4378,6 +5534,7 @@ if (oweCleanRemoveBtn) {
             clearOweRow(oweCleanTargetRow);
             recomputeOweTotals();
             saveOweData();
+            refreshSalaryOweViews();
         }
         hideOweCleanConfirm();
         showGlobalSaveToast('已完成', 100002, 2000);
@@ -4402,10 +5559,9 @@ if (oweCleanSettleBtn) {
             const salaryRow = (Number.isInteger(salaryIdx) && Array.isArray(data.salaryRows) && data.salaryRows[salaryIdx]) || ['', '', ''];
             [['前半月', 1], ['下半月', 2]].forEach((pair) => {
                 const cell = tr.querySelector(`[data-owe="${pair[1]}"]`);
-                const paidText = normalizeEditableCellText(cell ? cell.textContent : '');
-                if (paidText === '') return;
-                const owe = parseVal(salaryRow[pair[1]]) - parseVal(paidText);
-                if (owe > 0) lines.push(`${name} ${pair[0]} owe${formatCategoryDisplay(owe)} 已结 ${time}`);
+                if (!cell) return;
+                const owed = computeHalfOwe(salaryRow[pair[1]], cell.dataset.oweValue, cell.dataset.oweMode);
+                if (owed > 0) lines.push(`${name} ${pair[0]} 欠款${formatCategoryDisplay(owed)} 已结 ${time}`);
             });
             if (oweNoteInput && lines.length) {
                 const prefix = lines.join('\n');
@@ -4414,36 +5570,47 @@ if (oweCleanSettleBtn) {
             clearOweRow(tr);
             recomputeOweTotals();
             saveOweData();
+            refreshSalaryOweViews();
         }
         hideOweCleanConfirm();
         showGlobalSaveToast('已完成', 100002, 2000);
     });
 }
 
-// 保存欠款数据（数字 + 状态 + 备注输入框），与收支输入一致：失焦/回车自动保存。
+// 备注格保存：值 + 记法（已发/欠款）+ 状态 + 备注文字。只有点「已发 / 欠款」按钮时才调用。
 function saveOweData() {
     const data = monthData[currentMonth] || {};
-    const list = document.getElementById('oweTableBody');
     const count = Array.isArray(data.salaryRows) ? data.salaryRows.length : 0;
     const owe = [];
-    for (let i = 0; i < count; i++) owe.push(['', '', '']);
+    for (let i = 0; i < count; i++) owe.push(['', '', '', '', '']);
+    const list = document.getElementById('oweTableBody');
     if (list) {
-        list.querySelectorAll('tr').forEach((tr) => {
+        list.querySelectorAll('tr[data-salary-idx]').forEach((tr) => {
             const idx = Number(tr.dataset.salaryIdx);
             if (!Number.isInteger(idx) || idx < 0 || idx >= count) return;
-            const c1 = tr.querySelector('[data-owe="1"]');
-            const c2 = tr.querySelector('[data-owe="2"]');
+            const readHalf = (half) => {
+                const cell = tr.querySelector(`[data-owe="${half}"]`);
+                const value = normalizeEditableCellText(cell ? cell.dataset.oweValue : '');
+                const mode = value === '' ? '' : (cell.dataset.oweMode === OWE_MODE_OWE ? OWE_MODE_OWE : OWE_MODE_PAID);
+                return [value, mode];
+            };
+            const [v1, m1] = readHalf(1);
+            const [v2, m2] = readHalf(2);
             const note = tr.querySelector('[data-owe="note"]');
-            owe[idx] = [
-                normalizeEditableCellText(c1 ? c1.textContent : ''),
-                normalizeEditableCellText(c2 ? c2.textContent : ''),
-                normalizeEditableCellText(note ? note.textContent : ''),
-            ];
+            owe[idx] = [v1, v2, normalizeEditableCellText(note ? note.textContent : ''), m1, m2];
         });
     }
     data.salaryOwe = owe;
     if (oweNoteInput) data.salaryOweNote = oweNoteInput.value;
     saveToStorage();
+}
+
+// 备注页保存后，立刻刷新被遮住的工资页欠款徽标 / 欠款小计，不用等关页面。
+function refreshSalaryOweViews() {
+    const data = monthData[currentMonth] || {};
+    panelRefreshSalary(data);
+    updateExpenseTotals(false);
+    setupExcelInteraction('#expenseLayer');
 }
 
 if (oweModeBtn) oweModeBtn.addEventListener('click', () => {
@@ -4476,36 +5643,31 @@ function resetOweNoteArea() {
     //#endregion
 
 
-// 移动端：让工资表每一列的数值与顶部表头文字左对齐。
+// 移动端：表体 / Total / 分组小计共用同一套列左内边距，与表头文字左缘对齐。
 function alignSalaryCellsWithHeaders() {
     if (!window.matchMedia('(max-width: 768px)').matches) return;
+    const colPads = { 1: 25, 2: 33, 3: 33 };
     const tables = document.querySelectorAll('#expenseLayer .salary-table');
     if (!tables.length) return;
     tables.forEach((table) => {
-        const headRow = table.querySelector('thead tr');
-        if (!headRow) return;
+        const card = table.closest('.expense-card, .owe-view') || table.parentElement;
         for (let col = 1; col <= 3; col++) {
-            const th = headRow.children[col];
-            if (!th) continue;
-            const thLeft = th.getBoundingClientRect().left;
-            if (!th.offsetWidth) continue;
-            const range = document.createRange();
-            range.selectNodeContents(th);
-            let padLeft = Math.round(Math.max(0, range.getBoundingClientRect().left - thLeft));
-            if (col === 1) padLeft = 25;
-            if (col === 2) padLeft = 33;
-            if (col === 3) padLeft = 33;
-            table.querySelectorAll(`tbody tr td:nth-child(${col + 1}) .editable-cell, tbody tr td:nth-child(${col + 1}) .static-cell`).forEach((cell) => {
-                const td = cell.closest('td');
-                if (cell.classList.contains('salary-dual-right')) {
-                    return;
-                }
-                cell.style.paddingLeft = padLeft ? `${padLeft}px` : '';
+            const padLeft = colPads[col] || 0;
+            const padCss = padLeft ? `${padLeft}px` : '';
+            table.querySelectorAll(`tbody tr td:nth-child(${col + 1}) .editable-cell, tbody tr td:nth-child(${col + 1}) .static-cell, tbody tr td:nth-child(${col + 1}) .owe-entry`).forEach((cell) => {
+                if (cell.classList.contains('salary-dual-right')) return;
+                cell.style.paddingLeft = padCss;
             });
             table.querySelectorAll(`tbody tr td:nth-child(${col + 1}) .owe-badge`).forEach((badge) => {
-                badge.style.paddingLeft = padLeft ? `${padLeft}px` : '';
+                badge.style.paddingLeft = padCss;
                 badge.style.textAlign = padLeft ? 'left' : 'center';
             });
+            if (card) {
+                card.querySelectorAll(`.salary-total-table td:nth-child(${col + 1}), .salary-group-summary-table td:nth-child(${col + 1})`).forEach((td) => {
+                    td.style.paddingLeft = padCss;
+                    td.style.textAlign = 'left';
+                });
+            }
         }
     });
 }
