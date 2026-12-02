@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 
 <head>
@@ -458,7 +458,7 @@
             <section class="panel expense-panel">
                 <div class="panel-header inline-month-header">
                     <button class="red-dot" type="button" data-close="expenseLayer" aria-label="Back"></button>
-                    <h2 class="panel-title"><span id="expenseMonthTitle">工资</span></h2>
+                    <h2 class="panel-title"><span id="expenseMonthTitle">工资</span><span class="salary-title-sub" id="expenseTitleSub">(cash)</span></h2>
                     <div class="panel-month-controls" data-panel-month-controls>
                         <button class="owe-mode-btn salary-pay-mode-btn is-cash" type="button" id="salaryPayModeBtn" aria-pressed="false">cash</button>
                         <button class="owe-mode-btn" type="button" id="oweModeBtn">备注</button>
@@ -486,8 +486,8 @@
                             <thead>
                                 <tr>
                                     <th>Name</th>
-                                    <th><span class="salary-hd-shift-left">First</span></th>
-                                    <th>Second</th>
+                                    <th><span class="salary-hd-shift-left">First</span><span class="salary-hd-sub">(支)</span></th>
+                                    <th><span class="salary-hd-label">Second</span><span class="salary-hd-sub">(支)</span></th>
                                     <th class="salary-hd-total-cell"><span class="salary-hd-shift-left">Cash</span><span class="salary-hd-combined" id="salaryCombinedHead" hidden>Total</span></th>
                                 </tr>
                             </thead>
@@ -498,12 +498,16 @@
                                 <tbody id="salaryGroupSummary"></tbody>
                             </table>
                             <div class="footer-line-solid"></div>
-                            <div class="footer-row grand-total">
-                                <span>Total</span>
-                                <span id="salaryFirstTotalValue"></span>
-                                <span id="salarySecondTotalValue"></span>
-                                <span id="salaryTotalValue"></span>
-                            </div>
+                            <table class="salary-total-table">
+                                <tbody>
+                                    <tr class="footer-row grand-total">
+                                        <td>Total</td>
+                                        <td id="salaryFirstTotalValue"></td>
+                                        <td id="salarySecondTotalValue"></td>
+                                        <td id="salaryTotalValue"></td>
+                                    </tr>
+                                </tbody>
+                            </table>
                         </div>
                     </article>
                     <article class="expense-card salary-page-full" hidden>
@@ -511,8 +515,8 @@
                             <thead>
                                 <tr>
                                     <th>Name</th>
-                                    <th><span class="salary-hd-shift-left">First</span></th>
-                                    <th>Second</th>
+                                    <th><span class="salary-hd-shift-left">First</span><span class="salary-hd-sub">(现)</span></th>
+                                    <th><span class="salary-hd-label">Second</span><span class="salary-hd-sub">(现)</span></th>
                                     <th><span class="salary-hd-shift-left">Total</span></th>
                                 </tr>
                             </thead>
@@ -523,12 +527,16 @@
                                 <tbody id="salaryGroupSummaryFull"></tbody>
                             </table>
                             <div class="footer-line-solid"></div>
-                            <div class="footer-row grand-total">
-                                <span>Total</span>
-                                <span id="salaryFirstTotalValueFull"></span>
-                                <span id="salarySecondTotalValueFull"></span>
-                                <span id="salaryTotalValueFull"></span>
-                            </div>
+                            <table class="salary-total-table">
+                                <tbody>
+                                    <tr class="footer-row grand-total">
+                                        <td>Total</td>
+                                        <td id="salaryFirstTotalValueFull"></td>
+                                        <td id="salarySecondTotalValueFull"></td>
+                                        <td id="salaryTotalValueFull"></td>
+                                    </tr>
+                                </tbody>
+                            </table>
                         </div>
                     </article>
                     <!-- 备注页（同款模板：样式与工资表一致，第四列为 Note，仅列已有员工名） -->
@@ -551,12 +559,28 @@
                             </div>
                             <div class="footer-line-solid owe-line"></div>
                             <div class="footer-row grand-total owe-total">
-                                <span>Owe</span>
+                                <span>欠款</span>
                                 <span id="oweFirstTotalValue"></span>
                                 <span id="oweSecondTotalValue"></span>
                                 <span id="oweTotalValue"></span>
                             </div>
                         </div>
+                    </div>
+                </div>
+                <!-- 起台：时薪公式 + 当月日历 -->
+                <div class="salary-host-calc-layer" id="salaryHostCalcLayer" hidden aria-hidden="true">
+                    <div class="salary-host-calc-panel" role="dialog" aria-modal="true" aria-label="起台工资计算">
+                        <div class="salary-host-toolbar">
+                            <div class="salary-host-calc-side" id="salaryHostCalcSide">
+                                <button type="button" class="salary-host-calc-toggle" id="salaryHostCalcToggleBtn" aria-label="计算器" aria-pressed="false">计算器</button>
+                                <div class="salary-host-unit-list" id="salaryHostUnitList" hidden></div>
+                            </div>
+                            <div class="salary-host-wage-wrap salary-host-wage-wrap--toolbar" id="salaryHostWageWrap">
+                                <input class="salary-host-wage" id="salaryHostWageInput" type="text" inputmode="decimal" placeholder="工资" maxlength="6" autocomplete="off" spellcheck="false">
+                                <button type="button" class="salary-host-save-btn" id="salaryHostWageSaveBtn" aria-label="保存工资">保存</button>
+                            </div>
+                        </div>
+                        <div class="salary-host-calendar" id="salaryHostCalendar"></div>
                     </div>
                 </div>
                 <!-- Clean 操作确认框：移除 / 已结 -->
@@ -1334,7 +1358,6 @@
 
     
     <script src="static/js.js"> </script>
-    <script src="static/xlsx.full.min.js"></script>
     <script src="static/2.js"></script>
 
 
