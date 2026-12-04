@@ -132,6 +132,10 @@ function isReadonlyMode() {
     return document.body.classList.contains('readonly-mode');
 }
 
+// ---- 保存结果提示：只有服务器确认写入成功才提示「保存成功」 ----
+// 2 秒没有回音 -> 「网络延迟…」；8 秒仍没有结果 -> 「保存失败」。
+let saveRequestSeq = 0;
+
 function saveToStorage() {
     if (isReadonlyMode()) return;
     if (suppressLedgerSave) return;
@@ -139,15 +143,62 @@ function saveToStorage() {
         pendingLedgerSave = true;
         return;
     }
+    const seq = ++saveRequestSeq;
+    let settled = false;
+    const slowTimer = setTimeout(function () {
+        if (settled || seq !== saveRequestSeq) return;
+        showGlobalSaveToast('网络延迟…', 100002, 6000);
+    }, 2000);
+    const failTimer = setTimeout(function () {
+        if (settled || seq !== saveRequestSeq) return;
+        settled = true;
+        showGlobalSaveToast('保存失败', 100002, 5000);
+    }, 8000);
+    const finish = function (ok) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(slowTimer);
+        clearTimeout(failTimer);
+        if (seq !== saveRequestSeq) return;  // 已有更新的保存，由它来提示
+        if (ok) showGlobalSaveToast('保存成功', 100002, 2000);
+        else showGlobalSaveToast('保存失败', 100002, 5000);
+    };
     fetchJsonSafe(LEDGER_API_BASE + '/ledger/save', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ year: currentYear, data: monthData })
     }).then(function (json) {
-        if (json && json.ok) {
-        }
+        finish(!!(json && json.ok));
+    }).catch(function () {
+        finish(false);
     });
 }
+
+// ---- 定时刷新：页面打开满 10 分钟自动刷新一次；提前 30 秒提示 ----
+// 想自己刷新就按 F5，页面重开、计时从头再来。
+const AUTO_REFRESH_AFTER_MS = 10 * 60 * 1000;
+const AUTO_REFRESH_WARN_MS = 30 * 1000;
+
+function showAutoRefreshWarning(text) {
+    let el = document.getElementById('autoRefreshToast');
+    if (!el) {
+        el = document.createElement('div');
+        el.id = 'autoRefreshToast';
+        el.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);'
+            + 'padding:10px 16px;border-radius:999px;background:rgba(18,18,18,.72);'
+            + 'color:#fff;font-size:18px;font-weight:800;letter-spacing:.5px;z-index:100002;';
+        document.body.appendChild(el);
+    }
+    el.textContent = text;
+}
+
+setTimeout(function () {
+    showAutoRefreshWarning(Math.round(AUTO_REFRESH_WARN_MS / 1000) + ' 秒后自动刷新');
+}, AUTO_REFRESH_AFTER_MS - AUTO_REFRESH_WARN_MS);
+
+setTimeout(function () {
+    location.reload();
+}, AUTO_REFRESH_AFTER_MS);
 
 function loadFromStorage() {
 }
@@ -338,6 +389,7 @@ function normalizeOptionalLedgerNumber(value) {
     }
     const text = String(value).replace(/,/g, '').trim();
     if (!text) return '';
+    if (text === '-') return '-';
     const num = Number(text);
     if (!Number.isFinite(num)) return '';
     return Object.is(num, -0) ? 0 : num;
@@ -352,6 +404,8 @@ function normalizeLedgerDayValue(value) {
     const text = String(value).replace(/,/g, '').trim();
     if (!text) return '';
     if (text.toLowerCase() === 'off') return 'off';
+    // "-" 表示当天/该格没有记录（区别于留空"还没处理"和 0"金额为零"）
+    if (text === '-') return '-';
     const num = Number(text);
     if (!Number.isFinite(num)) return '';
     return Object.is(num, -0) ? 0 : num;
@@ -366,10 +420,15 @@ function formatLedgerCellDisplay(value) {
     return normalized === '' ? '' : formatDisplayNumber(normalized);
 }
 
+// ''（未填）、'off'（休息）、'-'（无记录）都不产生金额
+function isNoAmountDayValue(value) {
+    return value === '' || value === 'off' || value === '-';
+}
+
 function sumLedgerDayArray(values) {
     return (Array.isArray(values) ? values : []).reduce((acc, curr) => {
         const normalized = normalizeLedgerDayValue(curr);
-        return acc + (normalized === '' || normalized === 'off' ? 0 : Number(normalized));
+        return acc + (isNoAmountDayValue(normalized) ? 0 : Number(normalized));
     }, 0);
 }
 
@@ -511,20 +570,40 @@ function getDaysInMonth(monthIndex) {
     return new Date(currentYear, monthIndex + 1, 0).getDate();
 }
 
+const DELIVERY_MINI_PLATFORM = {
+    uberMini: 'uber',
+    riceballMini: 'riceball',
+    pandaMini: 'panda',
+    bmMini: 'bm'
+};
+
 function renderMiniGrid(containerId, items, highlightSet) {
     const container = document.getElementById(containerId);
     if (!container) return;
     const list = Array.isArray(items) ? items : [];
-    const pairCount = Math.max(1, Math.ceil(list.length / 2));
+    const cellCount = list.length + 1;                 // 末尾只留一个“新增位”
+    const pairCount = Math.ceil(cellCount / 2);   // 末尾预留一行空白，用于新增（空容器只留一行）
+    const platform = DELIVERY_MINI_PLATFORM[containerId] || '';
     const rows = [];
-    const formatMiniCell = (value, extraClass) => {
+    const formatMiniCell = (value, extraClass, entryIndex) => {
         const parsed = parseMiniDetailEntry(value);
         if (!parsed.date && !parsed.amount) {
             const rawText = formatNonCashTextDisplay(parsed.raw || '');
             return `<span class="mini-cell${extraClass}">${escapeHtml(rawText)}</span>`;
         }
         const amountText = formatNonCashTextDisplay(parsed.amount);
-        return `<span class="mini-cell${extraClass}"><span class="mini-date">${escapeHtml(parsed.date)}</span><span class="mini-amount">${escapeHtml(amountText)}</span></span>`;
+        const attrs = ` data-entry-kind="delivery" data-platform="${platform}" data-entry-index="${entryIndex}"`;
+        return `<span class="mini-cell${extraClass}"${attrs}>`
+            + `<span class="mini-date" data-field="date">${escapeHtml(parsed.date)}</span>`
+            + `<span class="mini-amount" data-field="amount">${escapeHtml(amountText)}</span>`
+            + `</span>`;
+    };
+    const formatEmptyCell = (entryIndex) => {
+        const attrs = ` data-entry-kind="delivery" data-platform="${platform}" data-entry-index="${entryIndex}"`;
+        return `<span class="mini-cell mini-cell-add"${attrs}>`
+            + `<span class="mini-date mini-empty" data-field="date"></span>`
+            + `<span class="mini-amount mini-empty" data-field="amount"></span>`
+            + `</span>`;
     };
     for (let i = 0; i < pairCount; i++) {
         const leftIndex = i * 2;
@@ -533,9 +612,14 @@ function renderMiniGrid(containerId, items, highlightSet) {
         const rightText = list[rightIndex] ? String(list[rightIndex]) : '';
         const leftHighlight = highlightSet instanceof Set && highlightSet.has(leftIndex) ? ' import-updated-mini' : '';
         const rightHighlight = highlightSet instanceof Set && highlightSet.has(rightIndex) ? ' import-updated-mini' : '';
-        rows.push(
-            `<div class="mini-row">${formatMiniCell(leftText, leftHighlight)}${formatMiniCell(rightText, rightHighlight)}</div>`
-        );
+        const pickCell = (index, text, highlight) => {
+            if (index < list.length) return formatMiniCell(text, highlight, index);
+            if (index === list.length) return formatEmptyCell(index);
+            return '<span class="mini-cell"></span>';
+        };
+        const leftCell = pickCell(leftIndex, leftText, leftHighlight);
+        const rightCell = pickCell(rightIndex, rightText, rightHighlight);
+        rows.push(`<div class="mini-row">${leftCell}${rightCell}</div>`);
     }
     container.innerHTML = rows.join('');
     const totalMap = { uberMini: 'stackUberTotalValue', riceballMini: 'stackRiceballTotalValue', pandaMini: 'stackPandaTotalValue', bmMini: 'stackBmTotalValue' };
@@ -551,6 +635,184 @@ function renderMiniGrid(containerId, items, highlightSet) {
         }
     }
 }
+
+//#region 明细行内编辑（外卖平台 / 刷卡）
+// 点一下某个格子就进入编辑：日期在左、金额在右；回车保存、Esc 取消。
+// 每张卡片末尾预留一行空白，点它就能直接新增一条。
+
+function normalizeEntryMonthDay(text) {
+    const raw = String(text == null ? '' : text).replace(/\s+/g, '').trim();
+    if (!raw) return '';
+    const m = raw.match(/^(?:(\d{4})\/)?(\d{1,2})\/(\d{1,2})$/);
+    if (!m) return null;
+    const month = Number(m[2]);
+    const day = Number(m[3]);
+    if (!(month >= 1 && month <= 12) || !(day >= 1 && day <= 31)) return null;
+    return `${String(month).padStart(2, '0')}/${String(day).padStart(2, '0')}`;
+}
+
+function applyDeliveryCellEdit(cell, dateText, amountText) {
+    const data = monthData[currentMonth];
+    const platform = cell.dataset.platform;
+    const entryIndex = Number(cell.dataset.entryIndex);
+    if (!data || !platform || !Number.isInteger(entryIndex)) return false;
+    data.deliveryDetails = data.deliveryDetails || {};
+    if (!Array.isArray(data.deliveryDetails[platform])) data.deliveryDetails[platform] = [];
+    const list = data.deliveryDetails[platform];
+    const date = normalizeEntryMonthDay(dateText);
+    if (date === null) return false;                       // 日期写错就别存
+    const amount = String(amountText == null ? '' : amountText).replace(/[\s,]/g, '');
+    if (!date && !amount) return false;                    // 全空 = 没填
+    const text = date && amount ? `${date} ${amount}` : (date || amount);
+    if (entryIndex >= list.length) list.push(text);
+    else list[entryIndex] = text;
+    recalcSalesBreakdownFromDetail(currentMonth);
+    renderMonthState();
+    saveToStorage();
+    return true;
+}
+
+function applyDineinCellEdit(row, dateText, amountText) {
+    const data = monthData[currentMonth];
+    const rowIndex = Number(row.dataset.rowIndex);
+    if (!data || !Number.isInteger(rowIndex)) return false;
+    data.deliveryDetails = data.deliveryDetails || {};
+    if (!Array.isArray(data.deliveryDetails.dinein)) data.deliveryDetails.dinein = [];
+    const list = data.deliveryDetails.dinein;
+    const m = String(list[rowIndex] || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})\s+(.+)$/);
+    const yearPart = m ? String(m[3]).slice(-2) : String(currentYear).slice(-2);
+    const date = normalizeEntryMonthDay(dateText);
+    if (date === null) return false;
+    const amount = String(amountText == null ? '' : amountText).replace(/[\s,]/g, '');
+    if (!date || !amount) return false;
+    const entryText = `${date}/${yearPart} ${amount}`;
+    if (rowIndex >= list.length) list.push(entryText);
+    else list[rowIndex] = entryText;
+    data.deliveryDetails.dinein = list;
+    recalcSalesBreakdownFromDetail(currentMonth);
+    renderMonthState();
+    saveToStorage();
+    return true;
+}
+
+function finishCellEdit(cell) {
+    if (!cell || !cell.classList.contains('cell-editing')) return;
+    const dateSpan = cell.querySelector('[data-field="date"]');
+    const amountSpan = cell.querySelector('[data-field="amount"]');
+    const dateText = dateSpan ? String(dateSpan.textContent || '').replace(/\u00a0/g, ' ').trim() : '';
+    const amountText = amountSpan ? String(amountSpan.textContent || '').replace(/\u00a0/g, ' ').trim() : '';
+    const oldDate = cell.dataset.oldDate || '';
+    const oldAmount = cell.dataset.oldAmount || '';
+    const cancelled = cell.dataset.entryCancel === '1';
+    cell.classList.remove('cell-editing');
+    cell.querySelectorAll('[data-field]').forEach(function (s) {
+        s.contentEditable = 'false';
+        s.classList.remove('entry-editing');
+    });
+    delete cell.dataset.oldDate;
+    delete cell.dataset.oldAmount;
+    delete cell.dataset.entryCancel;
+    const restore = function () {
+        if (dateSpan) dateSpan.textContent = oldDate;
+        if (amountSpan) amountSpan.textContent = oldAmount;
+    };
+    if (cancelled) { restore(); return; }
+    if (dateText === oldDate && amountText === oldAmount) return;
+    const fieldSpan = cell.querySelector('[data-field]');
+    const kind = cell.dataset.entryKind || (fieldSpan && fieldSpan.dataset.entryKind) || '';
+    const ok = kind === 'dinein'
+        ? applyDineinCellEdit(cell, dateText, amountText)
+        : applyDeliveryCellEdit(cell, dateText, amountText);
+    if (!ok) restore();
+}
+
+function beginCellEdit(cell, focusField) {
+    if (!cell || isReadonlyMode() || cell.classList.contains('cell-editing')) return;
+    const dateSpan = cell.querySelector('[data-field="date"]');
+    const amountSpan = cell.querySelector('[data-field="amount"]');
+    if (!dateSpan || !amountSpan) return;
+    cell.classList.add('cell-editing');
+    cell.dataset.oldDate = dateSpan.textContent;
+    cell.dataset.oldAmount = amountSpan.textContent;
+    [dateSpan, amountSpan].forEach(function (s) {
+        s.contentEditable = 'true';
+        s.classList.add('entry-editing');
+    });
+    const target = focusField === 'amount' ? amountSpan : dateSpan;
+    target.focus();
+    const range = document.createRange();
+    range.selectNodeContents(target);
+    const sel = window.getSelection();
+    if (sel) { sel.removeAllRanges(); sel.addRange(range); }
+    if (!cell.dataset.editBound) {
+        cell.dataset.editBound = '1';
+        cell.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                cell.dataset.entryCancel = '1';
+                if (document.activeElement) document.activeElement.blur();
+                return;
+            }
+            if (e.key !== 'Enter') return;
+            e.preventDefault();
+            const field = e.target && e.target.dataset ? e.target.dataset.field : '';
+            if (field === 'date') {
+                const amount = cell.querySelector('[data-field="amount"]');
+                if (amount) { amount.focus(); return; }
+            }
+            if (document.activeElement) document.activeElement.blur();
+        });
+        cell.addEventListener('focusout', function () {
+            setTimeout(function () {
+                if (cell.contains(document.activeElement)) return;
+                finishCellEdit(cell);
+            }, 0);
+        });
+    }
+}
+
+document.addEventListener('click', function (e) {
+    const cell = e.target.closest('#detailLayer .mini-cell, #dineinLayer .detail-row');
+    if (!cell || e.target.isContentEditable) return;
+    const fieldSpan = e.target.closest('[data-field]');
+    const field = fieldSpan ? fieldSpan.dataset.field : 'date';
+    const isNewRow = cell.classList.contains('mini-cell-add');
+    e.stopPropagation();
+    beginCellEdit(cell, field === 'amount' ? 'amount' : (isNewRow && !fieldSpan ? 'date' : field));
+}, true);
+
+//#endregion
+
+//#region 外卖卡片展开收起（默认收起）
+
+function setupDeliveryCardCollapse() {
+    document.querySelectorAll('#detailLayer .stack-card').forEach(function (card) {
+        if (card.dataset.collapseBound === '1') return;
+        const head = card.querySelector('h3');
+        if (!head) return;
+        card.dataset.collapseBound = '1';
+        card.classList.add('collapsed');
+        if (!head.querySelector('.card-caret')) {
+            const caret = document.createElement('span');
+            caret.className = 'card-caret';
+            caret.textContent = '▸';
+            head.appendChild(caret);
+        }
+        head.addEventListener('click', function () {
+            const collapsed = card.classList.toggle('collapsed');
+            const caret = head.querySelector('.card-caret');
+            if (caret) caret.textContent = collapsed ? '▸' : '▾';
+        });
+    });
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', setupDeliveryCardCollapse);
+} else {
+    setupDeliveryCardCollapse();
+}
+
+//#endregion
 
 function parseNumberSafe(value) {
     if (value == null || value === '') return 0;
@@ -2395,7 +2657,8 @@ document.getElementById('noteSaveBtn')?.addEventListener('click', () => {
 function getNoteFillText(key) {
     const data = monthData[currentMonth] || {};
     const cashDays = Array.isArray(data.cashDays) ? data.cashDays : [];
-    const midpoint = Math.min(15, Math.ceil(cashDays.length / 2));
+    // 上半月固定到 15 号（月份不足 15 天时取最后一天），不能用天数对半切，否则 2 月会变成 1-14 / 15-28
+    const midpoint = Math.min(15, cashDays.length);
     const cash1 = sumLedgerDayArray(cashDays.slice(0, midpoint));
     const cash2 = sumLedgerDayArray(cashDays.slice(midpoint));
     const salaryRows = Array.isArray(data.salaryRows) ? data.salaryRows : [];
@@ -2438,7 +2701,7 @@ function panelRefreshCash(data, dayCount) {
     const cashColumnB = document.getElementById('cashColumnB');
     cashColumnA.innerHTML = '';
     cashColumnB.innerHTML = '';
-    const midpoint = Math.min(15, Math.ceil(dayCount / 2));
+    const midpoint = Math.min(15, dayCount);
     const firstHalf = data.cashDays.slice(0, midpoint);
     const secondHalf = data.cashDays.slice(midpoint);
 
@@ -2476,7 +2739,7 @@ function panelRefreshCash(data, dayCount) {
     // 预计 On Hand = 初始金额（不填按 0）+ 这半月 Total；填了实际 On Hand 就以实际为准。
     const initialAmount = (value) => {
         const n = normalizeLedgerDayValue(value);
-        return n === '' || n === 'off' ? 0 : Number(n);
+        return isNoAmountDayValue(n) ? 0 : Number(n);
     };
     const getCashOnHandActual = () => (Array.isArray(data.cashOnHandActual) ? data.cashOnHandActual : ['', '']);
     const halfTotals = () => [
@@ -2492,7 +2755,7 @@ function panelRefreshCash(data, dayCount) {
         [['cashOnHandRealFirst', 0], ['cashOnHandRealSecond', 1]].forEach(([id, i]) => {
             const predicted = initialAmount(onHand[i]) + totals[i];
             const real = normalizeLedgerDayValue(actual[i]);
-            const hasReal = real !== '' && real !== 'off';
+            const hasReal = !isNoAmountDayValue(real);
             if (hasReal) anyReal = true;
             const shown = hasReal ? Number(real) : predicted;
             grand += shown;
@@ -2742,10 +3005,11 @@ function panelRefreshCash(data, dayCount) {
                 return;
             }
 
-            if (rawText.toLowerCase() === 'off') {
-                data.cashDays[dayIndex] = 'off';
+            if (rawText.toLowerCase() === 'off' || rawText === '-') {
+                const special = rawText === '-' ? '-' : 'off';
+                data.cashDays[dayIndex] = special;
                 updateCashTotals();
-                this.textContent = 'off';
+                this.textContent = special;
                 renderMonthState();
                 saveToStorage();
                 return;
@@ -3108,11 +3372,12 @@ quickSaveBtn.addEventListener('click', () => {
                 monthData[month].cashDays = new Array(_targetDays).fill('');
             }
             const oldValRaw = monthData[month].cashDays[day];
-            if (val.toLowerCase() === 'off') {
-                monthData[month].cashDays[day] = 'off';
+            if (val.toLowerCase() === 'off' || val === '-') {
+                const special = val === '-' ? '-' : 'off';
+                monthData[month].cashDays[day] = special;
                 const oldEmpty = normalizeLedgerDayValue(oldValRaw) === '';
                 const oldDisplay = oldEmpty ? '' : formatLedgerCellDisplay(oldValRaw);
-                const newDisplay = 'off';
+                const newDisplay = special;
                 if (oldEmpty) {
                     opText = `保存数据 ${date}: ${formatBracketValue(newDisplay)}`;
                 } else if (String(oldDisplay) === newDisplay) {
@@ -3191,7 +3456,14 @@ function panelRefreshDinein(data) {
                 const dateLabel = m ? shortenSlashDateLabel(m[1]) : '';
                 const val = m ? formatNonCashTextDisplay(m[2]) : '';
                 row.dataset.rowIndex = String(rowIndex);
-                row.innerHTML = `<span>${dateLabel}</span><span class="detail-value">${val}</span>`;
+                const editAttrs = `data-entry-kind="dinein" data-row-index="${rowIndex}"`;
+                row.innerHTML = `<span class="detail-date" ${editAttrs} data-field="date">${dateLabel}</span>`
+                    + `<span class="detail-value" ${editAttrs} data-field="amount">${val}</span>`;
+            } else if (rowIndex === dineinRows.length) {
+                row.dataset.rowIndex = String(rowIndex);
+                row.classList.add('detail-row-add');
+                row.innerHTML = `<span class="detail-date detail-empty" data-entry-kind="dinein" data-row-index="${rowIndex}" data-field="date"></span>`
+                    + `<span class="detail-value detail-empty" data-entry-kind="dinein" data-row-index="${rowIndex}" data-field="amount"></span>`;
             } else {
                 row.removeAttribute('data-row-index');
                 row.innerHTML = `<span></span><span class="detail-value"></span>`;
@@ -3423,9 +3695,12 @@ const normalizeSalaryRowsBySections = (rows, sourceFirstRows, sourceSecondRows, 
 };
 
 const parseVal = (str) => {
-    if (!str || str.replace(/&nbsp;/g, '').trim() === '' || str === '-') return 0;
+    if (str === null || str === undefined) return 0;
+    // 千分位逗号（含全角）先去掉，否则 "1,500" 会被拆成 1 + 500
+    const text = String(str).replace(/&nbsp;/g, ' ').replace(/[,\uFF0C]/g, '').trim();
+    if (text === '' || text === '-') return 0;
     // 正则匹配所有数字（包含小数点）
-    const matches = str.match(/-?\d+(\.\d+)?/g);
+    const matches = text.match(/-?\d+(\.\d+)?/g);
     if (!matches) return 0;
     // 将匹配到的所有数字求和
     return matches.reduce((acc, curr) => acc + parseFloat(curr), 0);
@@ -5368,12 +5643,14 @@ function oweEntryDisplayHtml(valueText, mode, payableText) {
 function oweEntryHtml(half, valueText, mode, payableText) {
     const text = normalizeEditableCellText(valueText);
     const realMode = normalizeOweMode(mode, text);
-    return `<span class="owe-entry${text ? '' : ' is-empty'}" data-owe="${half}" data-owe-value="${escapeHtml(text)}" data-owe-mode="${realMode}" tabindex="0">${oweEntryDisplayHtml(text, realMode, payableText)}</span>`;
-}
-
-function oweEntryEditorHtml(valueText) {
-    const text = normalizeEditableCellText(valueText);
-    return `<input type="text" class="owe-entry-input" inputmode="decimal" value="${escapeHtml(text)}"><div class="owe-entry-actions"><button type="button" class="owe-entry-btn is-paid" data-owe-action="paid">已发</button><button type="button" class="owe-entry-btn is-owe" data-owe-action="owe">欠款</button></div>`;
+    return `<span class="owe-entry${text ? '' : ' is-empty'}" data-owe="${half}" data-owe-value="${escapeHtml(text)}" data-owe-mode="${realMode}" tabindex="0">`
+        + `<span class="owe-entry-view">${oweEntryDisplayHtml(text, realMode, payableText)}</span>`
+        + `<span class="owe-entry-edit">`
+        + `<input type="text" class="owe-entry-input" inputmode="decimal" value="${escapeHtml(text)}">`
+        + `<span class="owe-entry-actions">`
+        + `<button type="button" class="owe-entry-btn is-paid" data-owe-action="paid">已发</button>`
+        + `<button type="button" class="owe-entry-btn is-owe" data-owe-action="owe">欠款</button>`
+        + `</span></span></span>`;
 }
 
 // 按格子自己存的值重画内容（取消编辑 / 清空时用）。
@@ -5390,7 +5667,10 @@ function renderOweEntryInner(entry) {
     entry.dataset.oweMode = mode;
     entry.classList.remove('is-editing');
     entry.classList.toggle('is-empty', !valueText);
-    entry.innerHTML = oweEntryDisplayHtml(valueText, mode, salaryRow[half] || '');
+    const view = entry.querySelector('.owe-entry-view');
+    if (view) view.innerHTML = oweEntryDisplayHtml(valueText, mode, salaryRow[half] || '');
+    const editInput = entry.querySelector('.owe-entry-input');
+    if (editInput) editInput.value = valueText;
 }
 
 function startOweEntryEdit(entry) {
@@ -5399,9 +5679,10 @@ function startOweEntryEdit(entry) {
         if (el !== entry) renderOweEntryInner(el);
     });
     entry.classList.add('is-editing');
-    entry.innerHTML = oweEntryEditorHtml(entry.dataset.oweValue);
+
     const input = entry.querySelector('.owe-entry-input');
     if (input) {
+        input.value = normalizeEditableCellText(entry.dataset.oweValue);
         input.focus();
         input.select();
     }
@@ -9667,7 +9948,7 @@ function previewBuildCashRows(values, dayCount) {
             }
             if (day <= endDay) {
                 const value = normalizeLedgerDayValue(safeValues[day - 1]);
-                total += value === '' || value === 'off' ? 0 : Number(value);
+                total += isNoAmountDayValue(value) ? 0 : Number(value);
                 cells.push({ hidden: false, day, value: formatLedgerCellDisplay(value) || '' });
             } else {
                 cells.push({ hidden: true, day: '', value: '' });
