@@ -4502,7 +4502,7 @@ function panelRefreshSalaryCheck(data) {
 
         // 第二列：Cash 合计（只读，来自 cash 面板 First + Second）
         const cashTd = document.createElement('td');
-        cashTd.innerHTML = `<span class="static-cell salary-other-val">${cashRowTotal ? formatCategoryDisplay(cashRowTotal) : '&nbsp;'}</span>`;
+        cashTd.innerHTML = `<span class="static-cell">${cashRowTotal ? formatCategoryDisplay(cashRowTotal) : '&nbsp;'}</span>`;
         tr.appendChild(cashTd);
 
         // 第三列：支票金额（可编辑，写入 salaryCheckRows[i][2]）
