@@ -2514,6 +2514,23 @@
   background: rgb(0 0 0 / 8%);
 }
 
+/* 工资面板表头：除返回圆点外，标题/按钮/日期选择器统一底边对齐 */
+#expenseLayer .panel-header {
+  align-items: flex-end;
+}
+#expenseLayer .panel-header .panel-title {
+  margin-bottom: 0;
+  align-self: flex-end;
+}
+#expenseLayer .panel-header .owe-mode-btn {
+  margin: 0 8px 0 0;
+  align-self: flex-end;
+}
+#expenseLayer .panel-header .panel-month-controls {
+  align-self: flex-end;
+  margin-bottom: 0;
+}
+
 .salary-pay-mode-btn.is-cash {
   background: rgb(255 248 220 / 95%);
 }
@@ -11177,10 +11194,19 @@
     font-size: 13px;
     height: 32px;
     padding: 0 10px;
-    margin: 0 4px 5px 0;
+    margin: 0 4px 0 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    align-self: flex-end;
+  }
+  #expenseLayer .panel-header {
+    align-items: flex-end;
+  }
+  #expenseLayer .panel-header .panel-title,
+  #expenseLayer .panel-header .panel-month-controls {
+    align-self: flex-end;
+    margin-bottom: 0;
   }
 
   .owe-view {

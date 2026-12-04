@@ -3758,9 +3758,10 @@ function buildSalaryDualCellHtml(type, rowIndex, colIndex, cashVal, checkVal) {
     }
     const otherText = formatNonCashTextDisplay(otherVal);
     if (isBlankLedgerValue(ownVal)) {
+        // 本页没填时不占位：灰色对方数值固定在右侧（和表头小字对齐），左侧留空给输入
         return {
-            html: `<span class="static-cell salary-other-val salary-dual-anchor">${otherText}</span>`
-                + `<span class="editable-cell salary-dual-overlay" ${attrs}>&nbsp;</span>`,
+            html: `<span class="editable-cell salary-dual-anchor" ${attrs}>&nbsp;</span>`
+                + `<span class="salary-other-val salary-dual-right">${otherText}</span>`,
             tdClass: 'salary-dual-cell',
         };
     }
@@ -3959,7 +3960,8 @@ const updateSalaryCheckTotals = (shouldPersist = true) => {
         const checkRowTotal = parseVal(checkRow[1]) + parseVal(checkRow[2]);
         const cashRowTotal = parseVal(cashRow[1]) + parseVal(cashRow[2]);
         const totalTd = tr.querySelector('td:last-child');
-        applyCheckPageDualTd(totalTd, buildCheckPageDualTotalCell(checkRowTotal, cashRowTotal, { wrapStatic: true }));
+        const rowGrand = checkRowTotal + cashRowTotal;
+        if (totalTd) totalTd.innerHTML = `<span class="static-cell">${rowGrand ? formatCategoryDisplay(rowGrand) : '&nbsp;'}</span>`;
     });
 
     const salaryTotal = document.getElementById('salaryTotalValueFull');
@@ -3970,7 +3972,7 @@ const updateSalaryCheckTotals = (shouldPersist = true) => {
     // 只有右下角第4列最后一行显示「总支票 / 总工资」；第2、3列依然分别显示「支票 / 现金」
     applyCheckPageDualTd(salaryFirstTotal, buildCheckPageDualTotalCell(checkCol1Sum, cashCol1Sum));
     applyCheckPageDualTd(salarySecondTotal, buildCheckPageDualTotalCell(checkCol2Sum, cashCol2Sum));
-    applyCheckPageDualTd(salaryTotal, buildCheckPageDualTotalCell(checkGrandTotal, allGrandTotal));
+    if (salaryTotal) salaryTotal.innerHTML = `<span class="static-cell">${allGrandTotal ? formatCategoryDisplay(allGrandTotal) : '&nbsp;'}</span>`;
 
     const salaryGroupSummary = document.getElementById('salaryGroupSummaryFull');
     if (salaryGroupSummary) {
@@ -3997,9 +3999,9 @@ const updateSalaryCheckTotals = (shouldPersist = true) => {
             if (!hasAmount) return '';
             const c2 = buildCheckPageDualTotalCell(checkFirst, cashFirst, { emptyHtml: '&nbsp;' });
             const c3 = buildCheckPageDualTotalCell(checkSecond, cashSecond, { emptyHtml: '&nbsp;' });
-            const c4 = buildCheckPageDualTotalCell(checkFirst + checkSecond, cashFirst + cashSecond, { emptyHtml: '&nbsp;' });
             const tdClass = (base, cell) => (cell.isDual ? `${base} salary-dual-cell` : base);
-            return `<tr class="footer-row sub-totals"><td class="f-col-1">${group.label} :</td><td class="${tdClass('f-col-2', c2)}">${c2.html}</td><td class="${tdClass('f-col-3', c3)}">${c3.html}</td><td class="${tdClass('f-col-4', c4)}">${c4.html}</td></tr>`;
+            const groupGrand = checkFirst + checkSecond + cashFirst + cashSecond;
+            return `<tr class="footer-row sub-totals"><td class="f-col-1">${group.label} :</td><td class="${tdClass('f-col-2', c2)}">${c2.html}</td><td class="${tdClass('f-col-3', c3)}">${c3.html}</td><td class="f-col-4"><span class="static-cell">${groupGrand ? formatCategoryDisplay(groupGrand) : '&nbsp;'}</span></td></tr>`;
         };
         const groupRows = [buildGroupRow(groups[1]), buildGroupRow(groups[0])].filter(Boolean);
         salaryGroupSummary.innerHTML = groupRows.join('');
