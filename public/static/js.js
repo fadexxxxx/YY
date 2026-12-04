@@ -4590,7 +4590,7 @@ function applySalaryPayPanelView(isCashView) {
 
 function resetSalaryPayModeBtn() {
     if (!salaryPayModeBtn) return;
-    salaryPayModeBtn.textContent = 'cash';
+    salaryPayModeBtn.textContent = '支票';
     salaryPayModeBtn.classList.remove('is-check');
     salaryPayModeBtn.classList.add('is-cash');
     salaryPayModeBtn.setAttribute('aria-pressed', 'false');
@@ -5511,31 +5511,38 @@ document.addEventListener('keydown', (e) => {
 });
 //#endregion
 
+function applySalaryPayMode(mode) {
+    if (!salaryPayModeBtn) return;
+    const toCheck = mode === 'check';
+    // 三个面板互斥：切到工资/支票页时先把备注页收起
+    if (oweView && !oweView.hidden) hideOweView();
+    if (toCheck) {
+        updateExpenseTotals(true);
+        salaryPayModeBtn.textContent = 'CASH';
+        salaryPayModeBtn.classList.remove('is-cash');
+        salaryPayModeBtn.classList.add('is-check');
+        salaryPayModeBtn.setAttribute('aria-pressed', 'true');
+        updateExpenseTitleSub('(支票)');
+        applySalaryPayPanelView(false);
+        panelRefreshSalaryCheck(monthData[currentMonth] || {});
+    } else {
+        updateSalaryCheckTotals(true);
+        salaryPayModeBtn.textContent = '支票';
+        salaryPayModeBtn.classList.remove('is-check');
+        salaryPayModeBtn.classList.add('is-cash');
+        salaryPayModeBtn.setAttribute('aria-pressed', 'false');
+        updateExpenseTitleSub('(cash)');
+        applySalaryPayPanelView(true);
+        panelRefreshSalary(monthData[currentMonth] || {});
+        updateExpenseTotals(false);
+    }
+    setupExcelInteraction('#expenseLayer');
+}
+
 if (salaryPayModeBtn) {
     salaryPayModeBtn.addEventListener('click', () => {
         const isCash = salaryPayModeBtn.classList.contains('is-cash');
-        if (isCash) {
-            updateExpenseTotals(true);
-            salaryPayModeBtn.textContent = '支票';
-            salaryPayModeBtn.classList.remove('is-cash');
-            salaryPayModeBtn.classList.add('is-check');
-            salaryPayModeBtn.setAttribute('aria-pressed', 'true');
-            if (!oweView || oweView.hidden) updateExpenseTitleSub('(支票)');
-            applySalaryPayPanelView(false);
-            panelRefreshSalaryCheck(monthData[currentMonth] || {});
-            setupExcelInteraction('#expenseLayer');
-        } else {
-            updateSalaryCheckTotals(true);
-            salaryPayModeBtn.textContent = 'cash';
-            salaryPayModeBtn.classList.remove('is-check');
-            salaryPayModeBtn.classList.add('is-cash');
-            salaryPayModeBtn.setAttribute('aria-pressed', 'false');
-            if (!oweView || oweView.hidden) updateExpenseTitleSub('(cash)');
-            applySalaryPayPanelView(true);
-            panelRefreshSalary(monthData[currentMonth] || {});
-            updateExpenseTotals(false);
-            setupExcelInteraction('#expenseLayer');
-        }
+        applySalaryPayMode(isCash ? 'check' : 'cash');
     });
 }
 
