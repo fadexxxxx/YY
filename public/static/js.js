@@ -3776,6 +3776,10 @@ function buildCashPageAmountCellHtml(rowIndex, colIndex, cashVal, checkVal) {
     return buildSalaryDualCellHtml('salary', rowIndex, colIndex, cashVal, checkVal);
 }
 
+function buildCheckPageAmountCellHtml(rowIndex, colIndex, cashVal, checkVal) {
+    return buildSalaryDualCellHtml('salary-check', rowIndex, colIndex, cashVal, checkVal);
+}
+
 function isSalaryMobileView() {
     return window.matchMedia('(max-width: 480px)').matches;
 }
@@ -3895,39 +3899,78 @@ function applySalaryAmountTdClasses(td, tdClass) {
 }
 
 // 支票页只读双值显示：左侧为主值（支票），右侧为灰色副值（现金；仅右下角总计为总工资）
+function buildCheckPageDualTotalCell(leftVal, rightVal, { wrapStatic = false, emptyHtml = '' } = {}) {
+    const leftText = formatCategoryDisplay(leftVal);
+    const rightText = formatCategoryDisplay(rightVal);
+    const anchorCls = wrapStatic ? 'static-cell salary-dual-anchor' : 'salary-dual-anchor';
+    if (leftText && rightText) {
+        return {
+            html: `<span class="${anchorCls}">${leftText}</span><span class="salary-other-val salary-dual-right">${rightText}</span>`,
+            isDual: true,
+        };
+    }
+    if (leftText) {
+        return {
+            html: wrapStatic ? `<span class="static-cell">${leftText}</span>` : leftText,
+            isDual: false,
+        };
+    }
+    if (rightText) {
+        const onlyRightCls = wrapStatic ? 'static-cell salary-other-val' : 'salary-other-val';
+        return {
+            html: `<span class="${onlyRightCls}">${rightText}</span>`,
+            isDual: false,
+        };
+    }
+    return {
+        html: wrapStatic ? `<span class="static-cell">${emptyHtml || '&nbsp;'}</span>` : emptyHtml,
+        isDual: false,
+    };
+}
+
+function applyCheckPageDualTd(td, built, baseClass = '') {
+    if (!td) return;
+    if (baseClass) td.className = baseClass;
+    td.classList.toggle('salary-dual-cell', !!built.isDual);
+    td.innerHTML = built.html;
+}
+
 const updateSalaryCheckTotals = (shouldPersist = true) => {
     const data = monthData[currentMonth];
+    let checkCol1Sum = 0;
+    let checkCol2Sum = 0;
+    let cashCol1Sum = 0;
+    let cashCol2Sum = 0;
     const layoutInfo = ensureSalaryCheckRows(data);
     const packedSalaryRows = [];
-    let checkSum = 0;
-    let cashSum = 0;
     for (let i = 0; i < layoutInfo.totalRows; i++) {
         const cashRow = sanitizeSalaryRow(data.salaryRows[i] || ['', '', '']);
         const checkRow = sanitizeSalaryRow(readSalaryCheckSupplementFromDom(i));
-        packedSalaryRows.push(['', '', checkRow[2]]);
-        checkSum += parseVal(checkRow[2]);
-        cashSum += parseVal(cashRow[1]) + parseVal(cashRow[2]);
+        packedSalaryRows.push(['', checkRow[1], checkRow[2]]);
+        checkCol1Sum += parseVal(checkRow[1]);
+        checkCol2Sum += parseVal(checkRow[2]);
+        cashCol1Sum += parseVal(cashRow[1]);
+        cashCol2Sum += parseVal(cashRow[2]);
     }
 
-    // 每行第四列：Cash + 支票
     document.querySelectorAll('#salaryTableBodyFull tr').forEach((tr, i) => {
         const cashRow = sanitizeSalaryRow(data.salaryRows[i] || ['', '', '']);
         const checkRow = packedSalaryRows[i] || ['', '', ''];
+        const checkRowTotal = parseVal(checkRow[1]) + parseVal(checkRow[2]);
         const cashRowTotal = parseVal(cashRow[1]) + parseVal(cashRow[2]);
-        const checkRowTotal = parseVal(checkRow[2]);
         const totalTd = tr.querySelector('td:last-child');
-        if (totalTd) {
-            totalTd.innerHTML = `<span class="static-cell">${(cashRowTotal || checkRowTotal) ? formatCategoryDisplay(cashRowTotal + checkRowTotal) : '&nbsp;'}</span>`;
-        }
+        applyCheckPageDualTd(totalTd, buildCheckPageDualTotalCell(checkRowTotal, cashRowTotal, { wrapStatic: true }));
     });
 
-    const setStatic = (id, value) => {
-        const el = document.getElementById(id);
-        if (el) el.textContent = value ? formatCategoryDisplay(value) : '';
-    };
-    setStatic('salaryFirstTotalValueFull', cashSum);
-    setStatic('salarySecondTotalValueFull', checkSum);
-    setStatic('salaryTotalValueFull', cashSum + checkSum);
+    const salaryTotal = document.getElementById('salaryTotalValueFull');
+    const salaryFirstTotal = document.getElementById('salaryFirstTotalValueFull');
+    const salarySecondTotal = document.getElementById('salarySecondTotalValueFull');
+    const checkGrandTotal = checkCol1Sum + checkCol2Sum;
+    const allGrandTotal = checkGrandTotal + cashCol1Sum + cashCol2Sum;
+    // 只有右下角第4列最后一行显示「总支票 / 总工资」；第2、3列依然分别显示「支票 / 现金」
+    applyCheckPageDualTd(salaryFirstTotal, buildCheckPageDualTotalCell(checkCol1Sum, cashCol1Sum));
+    applyCheckPageDualTd(salarySecondTotal, buildCheckPageDualTotalCell(checkCol2Sum, cashCol2Sum));
+    applyCheckPageDualTd(salaryTotal, buildCheckPageDualTotalCell(checkGrandTotal, allGrandTotal));
 
     const salaryGroupSummary = document.getElementById('salaryGroupSummaryFull');
     if (salaryGroupSummary) {
@@ -3938,21 +3981,25 @@ const updateSalaryCheckTotals = (shouldPersist = true) => {
             { label: '起台', start: firstRows, end: firstRows + secondRows - 1 }
         ];
         const buildGroupRow = (group) => {
-            let cashGroup = 0;
-            let checkGroup = 0;
+            let checkFirst = 0;
+            let checkSecond = 0;
+            let cashFirst = 0;
+            let cashSecond = 0;
             for (let i = group.start; i <= group.end; i++) {
                 const cashRow = sanitizeSalaryRow(data.salaryRows[i] || ['', '', '']);
                 const checkRow = packedSalaryRows[i] || ['', '', ''];
-                cashGroup += parseVal(cashRow[1]) + parseVal(cashRow[2]);
-                checkGroup += parseVal(checkRow[2]);
+                checkFirst += parseVal(checkRow[1]);
+                checkSecond += parseVal(checkRow[2]);
+                cashFirst += parseVal(cashRow[1]);
+                cashSecond += parseVal(cashRow[2]);
             }
-            if (!cashGroup && !checkGroup) return '';
-            return `<tr class="footer-row sub-totals">`
-                + `<td class="f-col-1">${group.label} :</td>`
-                + `<td class="f-col-2">${cashGroup ? formatCategoryDisplay(cashGroup) : ''}</td>`
-                + `<td class="f-col-3">${checkGroup ? formatCategoryDisplay(checkGroup) : ''}</td>`
-                + `<td class="f-col-4">${formatCategoryDisplay(cashGroup + checkGroup)}</td>`
-                + `</tr>`;
+            const hasAmount = checkFirst !== 0 || checkSecond !== 0 || cashFirst !== 0 || cashSecond !== 0;
+            if (!hasAmount) return '';
+            const c2 = buildCheckPageDualTotalCell(checkFirst, cashFirst, { emptyHtml: '&nbsp;' });
+            const c3 = buildCheckPageDualTotalCell(checkSecond, cashSecond, { emptyHtml: '&nbsp;' });
+            const c4 = buildCheckPageDualTotalCell(checkFirst + checkSecond, cashFirst + cashSecond, { emptyHtml: '&nbsp;' });
+            const tdClass = (base, cell) => (cell.isDual ? `${base} salary-dual-cell` : base);
+            return `<tr class="footer-row sub-totals"><td class="f-col-1">${group.label} :</td><td class="${tdClass('f-col-2', c2)}">${c2.html}</td><td class="${tdClass('f-col-3', c3)}">${c3.html}</td><td class="${tdClass('f-col-4', c4)}">${c4.html}</td></tr>`;
         };
         const groupRows = [buildGroupRow(groups[1]), buildGroupRow(groups[0])].filter(Boolean);
         salaryGroupSummary.innerHTML = groupRows.join('');
@@ -4497,23 +4544,15 @@ function panelRefreshSalaryCheck(data) {
         nameTd.innerHTML = `<span class="static-cell">${nameText ? escapeHtml(nameText) : '&nbsp;'}</span>`;
         tr.appendChild(nameTd);
 
-        const cashRowTotal = parseVal(cashRow[1]) + parseVal(cashRow[2]);
-        const checkRowTotal = parseVal(checkRow[1]) + parseVal(checkRow[2]);
+        [1, 2].forEach((colIdx) => {
+            const td = document.createElement('td');
+            const built = buildCheckPageAmountCellHtml(i, colIdx, cashRow[colIdx], checkRow[colIdx]);
+            applySalaryAmountTdClasses(td, built.tdClass);
+            td.innerHTML = built.html;
+            tr.appendChild(td);
+        });
 
-        // 第二列：Cash 合计（只读，来自 cash 面板 First + Second）
-        const cashTd = document.createElement('td');
-        cashTd.innerHTML = `<span class="static-cell">${cashRowTotal ? formatCategoryDisplay(cashRowTotal) : '&nbsp;'}</span>`;
-        tr.appendChild(cashTd);
-
-        // 第三列：支票金额（可编辑，写入 salaryCheckRows[i][2]）
-        const checkTd = document.createElement('td');
-        checkTd.innerHTML = `<span class="editable-cell" data-type="salary-check" data-row="${i}" data-col="2">${checkRowTotal ? formatNonCashTextDisplay(checkRowTotal) : ''}</span>`;
-        tr.appendChild(checkTd);
-
-        // 第四列：Cash + 支票
-        const totalTd = document.createElement('td');
-        totalTd.innerHTML = `<span class="static-cell">${(cashRowTotal || checkRowTotal) ? formatCategoryDisplay(cashRowTotal + checkRowTotal) : '&nbsp;'}</span>`;
-        tr.appendChild(totalTd);
+        tr.appendChild(document.createElement('td'));
         salaryBody.appendChild(tr);
     }
     updateSalaryCheckTotals(false);
