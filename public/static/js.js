@@ -179,7 +179,7 @@ function saveToStorage() {
 
 // ---- 定时刷新：页面打开满 10 分钟自动刷新一次；提前 30 秒提示 ----
 // 想自己刷新就按 F5，页面重开、计时从头再来。
-const AUTO_REFRESH_AFTER_MS = 10 * 60 * 1000;
+const AUTO_REFRESH_AFTER_MS = 20 * 60 * 1000;
 const AUTO_REFRESH_WARN_MS = 30 * 1000;
 
 function showAutoRefreshWarning(text) {
