@@ -1294,16 +1294,6 @@
     host.appendChild(block);
   }
 
-  function overviewFieldGroups() {
-    return [
-      ['现金收入', '现金小费'],
-      ['75折单数', '75折金额'],
-      ['作废订单数', '作废金额'],
-      ['取消单数', '取消金额'],
-      ['应收现金', '实收金额', '差额']
-    ];
-  }
-
   function onFieldsChanged() {
     saveState();
     renderFieldButtons();
@@ -1334,23 +1324,25 @@
       onFieldsChanged();
     });
 
-    var topRow = ce('div', 'dv-filter-top-row');
-    topRow.appendChild(allBtn);
-    root.appendChild(topRow);
-
     if (mode === 'overview') {
-      var groups = overviewFieldGroups();
-      groups[4].forEach(function (name) { topRow.appendChild(makeFieldBtn(mode, name)); });
-      for (var p = 0; p < 2; p++) {
-        var pairRow = ce('div', 'dv-filter-pair-row');
-        [groups[p * 2], groups[p * 2 + 1]].forEach(function (keys) {
-          var box = ce('div', 'dv-field-group');
-          keys.forEach(function (name) { box.appendChild(makeFieldBtn(mode, name)); });
-          pairRow.appendChild(box);
+      // 五行：全部 / 金额三项 / 金额四项 / 单数四项 / 自定义
+      var rows = [
+        [allBtn],
+        ['应收现金', '实收金额', '差额'],
+        ['现金收入', '75折金额', '作废金额', '取消金额'],
+        ['现金小费', '75折单数', '作废订单数', '取消单数']
+      ];
+      rows.forEach(function (items) {
+        var row = ce('div', 'dv-filter-row');
+        items.forEach(function (item) {
+          row.appendChild(typeof item === 'string' ? makeFieldBtn(mode, item) : item);
         });
-        root.appendChild(pairRow);
-      }
+        root.appendChild(row);
+      });
     } else {
+      var topRow = ce('div', 'dv-filter-top-row');
+      topRow.appendChild(allBtn);
+      root.appendChild(topRow);
       topRow.appendChild(makeFieldBtn(mode, '已取消'));
       topRow.appendChild(makeFieldBtn(mode, '已作废'));
       var mainGrid = ce('div', 'dv-filter-detail-primary');

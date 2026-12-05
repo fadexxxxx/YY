@@ -371,6 +371,23 @@
   gap: 28px;
 }
 
+/* 数据总结筛选：五行分组，行间加虚线分隔 */
+.dv-filter-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 30px 28px;
+}
+
+.dv-filter-row + .dv-filter-row,
+.dv-filter-row + .dv-copy-row {
+  border-top: 2px dashed #ff7f3a;
+  padding-top: 18px;
+}
+
+.dv-option-fields:has(.dv-filter-row) {
+  gap: 14px;
+}
+
 .dv-all-btn,
 .dv-field-btn,
 .dv-copy-new,
@@ -1231,6 +1248,19 @@
   .dv-filter-detail-primary,
   .dv-filter-pair-row,
   .dv-field-group {
+    gap: 12px;
+  }
+
+  .dv-filter-row {
+    gap: 12px;
+  }
+
+  .dv-filter-row + .dv-filter-row,
+  .dv-filter-row + .dv-copy-row {
+    padding-top: 12px;
+  }
+
+  .dv-option-fields:has(.dv-filter-row) {
     gap: 12px;
   }
 
