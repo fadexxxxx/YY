@@ -92,6 +92,16 @@
     return JSON.parse(JSON.stringify(list || []));
   }
 
+  // 旧版本把状态存在 localStorage：只读一次迁移到服务器，读完即删
+  function legacyTake(key) {
+    try {
+      var raw = localStorage.getItem(key);
+      if (raw == null) return null;
+      localStorage.removeItem(key);
+      return raw;
+    } catch (e) { return null; }
+  }
+
   function prefsGet(key) {
     if (typeof fetchJsonSafe !== 'function') return Promise.resolve(null);
     return fetchJsonSafe('/prefs/load?key=' + encodeURIComponent(key))
@@ -119,6 +129,25 @@
   function loadCopies() {
     return prefsGet(COPIES_KEY).then(function (payload) {
       var raw = payload && Array.isArray(payload.copies) ? payload.copies : [];
+      if (!raw.length) {
+        // 旧数据：{id,name,orders[]} -> 只留订单号
+        var legacy = legacyTake(COPIES_KEY);
+        if (legacy) {
+          try {
+            var arr = JSON.parse(legacy);
+            if (Array.isArray(arr)) {
+              raw = arr.map(function (c) {
+                return {
+                  id: c.id,
+                  name: c.name,
+                  codes: (c.orders || []).map(function (o) { return o && o.code; }).filter(Boolean)
+                };
+              });
+              saveCopies();
+            }
+          } catch (e) {}
+        }
+      }
       copies = raw.filter(function (c) { return c && c.id && Array.isArray(c.codes); })
         .map(function (c) { return { id: c.id, name: c.name || '', codes: c.codes.slice() }; });
     });
@@ -208,6 +237,12 @@
 
   function loadState() {
     return prefsGet(STORE_KEY).then(function (s) {
+      if (!s) {
+        var legacyState = legacyTake(STORE_KEY);
+        if (legacyState) {
+          try { s = JSON.parse(legacyState); saveState(); } catch (e) { s = null; }
+        }
+      }
       if (!s) return;
       saveStateBlocked = true;
       var months = s.months || {};
