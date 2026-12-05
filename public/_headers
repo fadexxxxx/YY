@@ -1,0 +1,3 @@
+# 不缓存：每次打开都拿最新文件
+/*
+  Cache-Control: no-store
