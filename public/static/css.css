@@ -1903,6 +1903,7 @@
     min-height:0;
     height:100%;
     padding:12px 7px 10px;
+    border:2.5px solid #202020;
   }
   .stack-card.stack-bm,
   .stack-card.stack-panda,
@@ -1938,10 +1939,71 @@
     flex:0 0 auto;
     display:flex;
     justify-content:space-between;
-    align-items:baseline;
+    align-items:center;
     text-align:left;
     padding:0 6px;
     font-size:28px;
+    cursor:pointer;
+  }
+  .stack-card h3 > strong {
+    flex:0 1 auto;
+    text-align:left;
+  }
+  .stack-card .stack-total-wrap {
+    flex:0 0 auto;
+    min-width:100px;
+    justify-content:flex-end;
+    text-align:right;
+    margin-left:auto;
+  }
+  .stack-card.stack-bm h3::before {
+    margin-left:0;
+  }
+  /* 收起：只留标题行，隐藏明细，去掉标题下横线 */
+  .stack-card.collapsed {
+    height:auto;
+  }
+  .stack-card.collapsed .stack-mini {
+    display:none;
+  }
+  .stack-card.collapsed h3 {
+    border-bottom-color:transparent;
+  }
+  .card-caret {
+    font-size:14px;
+    line-height:1;
+    opacity:.65;
+    margin-left:6px;
+    flex:0 0 auto;
+    align-self:center;
+  }
+  /* 明细行内编辑 */
+  .mini-date,
+  .mini-amount,
+  .detail-date,
+  .detail-value {
+    cursor:text;
+    border-radius:4px;
+  }
+  .entry-editing {
+    outline:1px dashed rgba(0,0,0,.55);
+    outline-offset:2px;
+    background:rgba(255,255,255,.35);
+  }
+  /* 新增位的虚线提示 */
+  .mini-cell-add {
+    gap:4px;
+  }
+  .mini-cell-add .mini-date,
+  .mini-cell-add .mini-amount {
+    display:inline-block;
+    min-width:46px;
+    min-height:1.2em;
+    border-bottom:1px dashed rgba(0,0,0,.28);
+  }
+  .mini-cell-add .mini-amount {
+    min-width:64px;
+    text-align:right;
   }
   .detail-panel .panel-title,
   .dinein-panel .panel-title {
@@ -2005,6 +2067,18 @@
     grid-template-columns:104px 1fr;
     gap:16px;
     align-items:center;
+  }
+  .detail-row-add {
+    align-items:center;
+  }
+  .detail-row-add .detail-date,
+  .detail-row-add .detail-value {
+    display:inline-block;
+    min-height:1.1em;
+    border-bottom:1px dashed rgba(0,0,0,.28);
+  }
+  .detail-row-add .detail-value {
+    text-align:left;
   }
 
 
@@ -10577,7 +10651,7 @@
     outline:0;
   }
   #cashLayer .cash-panel {
-    padding: 12px 12px 35px 12px;
+    padding: 12px 12px 25px 12px;
   }
   .cash-columns,
   .cash-panel .footer-row.sub-totals {
@@ -10594,7 +10668,7 @@
     overscroll-behavior:contain;
     padding:10px;
     font-size:20px;
-    line-height:2;
+    line-height:2.1;
   }
   .cash-columns ul {
     padding:0;
@@ -10629,7 +10703,7 @@
   }
   .cash-panel .footer-row.sub-totals {
     font-size:20px;
-    line-height:2.2;
+    line-height:2.1;
   }
   .cash-panel .footer-row.sub-totals>span {
     display:flex;
@@ -10711,21 +10785,24 @@
     min-height:0;
     display:flex;
     flex-direction:column;
+    overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
   }
   #detailLayer .stack-list {
     display:grid;
-    grid-template-columns:1fr 1fr;
-    grid-template-rows:1fr 1fr;
-    gap:6px;
-    height:100%;
-    padding:0;
+    grid-template-columns:1fr;
+    grid-template-rows:none;
+    gap:16px;
+    height:auto;
+    padding:0 2px 10px;
   }
   #detailLayer .stack-card,
   #detailLayer .stack-card.stack-bm,
   #detailLayer .stack-card.stack-panda,
   #detailLayer .stack-card.stack-riceball,
   #detailLayer .stack-card.stack-uber {
-    height:100%;
+    width:100%;
+    height:auto;
     min-height:0;
     padding:8px 6px 5px;
     border-radius:18px;
@@ -10734,17 +10811,15 @@
     overflow:hidden;
   }
   #detailLayer .stack-mini {
-    flex:1;
-    overflow-y:auto;
-    -webkit-overflow-scrolling:touch;
+    flex:0 0 auto;
+    overflow:visible;
     touch-action:pan-y;
-    overscroll-behavior:contain;
     gap:6px;
   }
   #detailLayer .stack-mini .mini-row {
-    grid-template-columns:1fr;
+    grid-template-columns:1fr 1fr;
     font-size:15px;
-    gap:4px;
+    gap:12px;
     padding:2px 0;
     line-height:1.15;
   }
@@ -10784,6 +10859,9 @@
     border-bottom:2px solid rgba(0,0,0,.62);
     gap:4px;
     overflow:hidden;
+  }
+  #detailLayer .stack-card.collapsed h3 {
+    border-bottom-color:transparent;
   }
   #detailLayer .stack-card.stack-panda h3 {
     min-height:2.2em;
@@ -13245,96 +13323,12 @@
   }
 /* #endregion */
 }
+/* PWA（添加到主屏幕）时顶部多留 10px，浏览器打开不变 */
+@media (max-width: 480px) and (display-mode: standalone) {
+  .overview-panel>.panel-header,
+  .modal-layer .panel-header {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 10px);
+  }
+}
+
 /* #endregion 移动端 */
-/* ---- 移动端：平台明细改为一行一个卡片（100% 宽），卡片内部仍保持两列 ---- */
-@media (max-width: 480px) {
-  #detailLayer .detail-panel-grid {
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-  #detailLayer .stack-list {
-    grid-template-columns: 1fr;
-    grid-template-rows: none;
-    height: auto;
-    gap: 10px;
-    padding: 0 2px 10px;
-  }
-  #detailLayer .stack-card,
-  #detailLayer .stack-card.stack-uber,
-  #detailLayer .stack-card.stack-riceball,
-  #detailLayer .stack-card.stack-panda,
-  #detailLayer .stack-card.stack-bm {
-    width: 100%;
-    height: auto;
-  }
-  #detailLayer .stack-mini {
-    flex: 0 0 auto;
-    overflow: visible;
-  }
-  #detailLayer .stack-mini .mini-row {
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-  }
-}
-/* ---- 平台明细：卡片展开/收起 + 明细行内编辑 ---- */
-#detailLayer .stack-card.collapsed .stack-mini{ display:none; }
-#detailLayer .stack-card.collapsed{ height:auto; }
-#detailLayer .stack-card h3{ cursor:pointer; }
-#detailLayer .card-caret{
-  font-size:14px;
-  line-height:1;
-  opacity:.65;
-  margin-left:6px;
-  flex:0 0 auto;
-  align-self:center;
-}
-#detailLayer .mini-date,
-#detailLayer .mini-amount,
-#detailLayer .detail-date,
-#detailLayer .detail-value{ cursor:text; border-radius:4px; }
-#detailLayer .entry-editing{
-  outline:1px dashed rgba(0,0,0,.55);
-  outline-offset:2px;
-  background:rgba(255,255,255,.35);
-}
-/* ---- 卡片头对齐 + 预留空行 ---- */
-#detailLayer .stack-card h3{
-  align-items:center;
-  text-align:left;
-}
-#detailLayer .stack-card h3 > strong{ flex:0 1 auto; text-align:left; }
-#detailLayer .stack-card .stack-total-wrap{
-  flex:0 0 auto;
-  min-width:100px;
-  justify-content:flex-end;
-  text-align:right;
-  margin-left:auto;
-}
-#detailLayer .stack-card.stack-bm h3::before{ margin-left:0; }
-#detailLayer .mini-cell-add{ gap:4px; }
-#detailLayer .mini-cell-add .mini-date,
-#detailLayer .mini-cell-add .mini-amount{
-  display:inline-block;
-  min-width:46px;
-  min-height:1.2em;
-  border-bottom:1px dashed rgba(0,0,0,.28);
-}
-#detailLayer .mini-cell-add .mini-amount{ min-width:64px; text-align:right; }
-/* ---- 卡片边框 / 间距 / 收起时隐藏横线 / 新增位虚线 ---- */
-#detailLayer .stack-card,
-#detailLayer .stack-card.stack-uber,
-#detailLayer .stack-card.stack-riceball,
-#detailLayer .stack-card.stack-panda,
-#detailLayer .stack-card.stack-bm{
-  border:2.5px solid #202020;
-}
-#detailLayer .stack-list{ gap:18px; }
-#detailLayer .stack-card.collapsed h3{ border-bottom-color:transparent; }
-#dineinLayer .detail-row-add{ align-items:center; }
-#dineinLayer .detail-row-add .detail-date,
-#dineinLayer .detail-row-add .detail-value{
-  display:inline-block;
-  min-height:1.1em;
-  border-bottom:1px dashed rgba(0,0,0,.28);
-}
-#dineinLayer .detail-row-add .detail-value{ text-align:left; }

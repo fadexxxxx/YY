@@ -77,6 +77,7 @@
   };
   /* 自定义副本：null = 原始面板；phase: create | view | edit */
   var copies = [];
+  var saveStateBlocked = false;
   var copySession = null;
   var stashBeforeCopy = null;
 
@@ -91,13 +92,36 @@
     return JSON.parse(JSON.stringify(list || []));
   }
 
+  function prefsGet(key) {
+    if (typeof fetchJsonSafe !== 'function') return Promise.resolve(null);
+    return fetchJsonSafe('/prefs/load?key=' + encodeURIComponent(key))
+      .then(function (json) { return json && json.data ? json.data : null; })
+      .catch(function () { return null; });
+  }
+
+  function prefsSet(key, data) {
+    if (typeof fetchJsonSafe !== 'function') return;
+    if (window.location.protocol === 'file:') return;
+    fetchJsonSafe('/prefs/save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key: key, data: data })
+    }).catch(function () {});
+  }
+
+  // 副本只保存订单编号，订单内容始终来自 data.json
+  function ordersByCodes(codes) {
+    var set = {};
+    (codes || []).forEach(function (c) { set[c] = true; });
+    return cloneOrders((ordersData || []).filter(function (o) { return o && set[o.code]; }));
+  }
+
   function loadCopies() {
-    try {
-      var raw = JSON.parse(localStorage.getItem(COPIES_KEY));
-      copies = Array.isArray(raw) ? raw : [];
-    } catch (e) {
-      copies = [];
-    }
+    return prefsGet(COPIES_KEY).then(function (payload) {
+      var raw = payload && Array.isArray(payload.copies) ? payload.copies : [];
+      copies = raw.filter(function (c) { return c && c.id && Array.isArray(c.codes); })
+        .map(function (c) { return { id: c.id, name: c.name || '', codes: c.codes.slice() }; });
+    });
   }
 
   function setImportBtnText(text, title) {
@@ -112,11 +136,11 @@
   }
 
   function saveCopies() {
-    try {
-      localStorage.setItem(COPIES_KEY, JSON.stringify(copies));
-    } catch (e) {
-      setImportMsg('副本保存失败（本地空间不足）');
-    }
+    prefsSet(COPIES_KEY, {
+      copies: copies.map(function (c) {
+        return { id: c.id, name: c.name, codes: (c.codes || []).slice() };
+      })
+    });
   }
 
   function findCopy(id) {
@@ -178,35 +202,32 @@
   }
 
   function saveState() {
-    if (copySession) return;
-    try {
-      localStorage.setItem(STORE_KEY, JSON.stringify({ months: selectedMonths, fields: selectedFields, mode: viewMode }));
-    } catch (e) {}
+    if (copySession || saveStateBlocked) return;
+    prefsSet(STORE_KEY, { months: selectedMonths, fields: selectedFields, mode: viewMode });
   }
 
   function loadState() {
-    var s;
-    try {
-      s = JSON.parse(localStorage.getItem(STORE_KEY));
-    } catch (e) {
-      return;
-    }
-    if (!s) return;
-    var months = s.months || {};
-    YEARS.forEach(function (year) {
-      monthsOf(year).forEach(function (month) {
-        setMonth(year, month, !!(months[year] && months[year][month]));
+    return prefsGet(STORE_KEY).then(function (s) {
+      if (!s) return;
+      saveStateBlocked = true;
+      var months = s.months || {};
+      YEARS.forEach(function (year) {
+        monthsOf(year).forEach(function (month) {
+          setMonth(year, month, !!(months[year] && months[year][month]));
+        });
       });
-    });
-    var fields = s.fields || {};
-    ['overview', 'detail'].forEach(function (mode) {
-      var saved = fields[mode] || {};
-      fieldsOf(mode).forEach(function (name) {
-        if (name in saved) selectedFields[mode][name] = !!saved[name];
+      var fields = s.fields || {};
+      ['overview', 'detail'].forEach(function (mode) {
+        var saved = fields[mode] || {};
+        fieldsOf(mode).forEach(function (name) {
+          if (name in saved) selectedFields[mode][name] = !!saved[name];
+        });
       });
-    });
-    if (s.mode === 'overview' || s.mode === 'detail') viewMode = s.mode;
+      if (s.mode === 'detail' || s.mode === 'overview') viewMode = s.mode;
+      saveStateBlocked = false;
+    }).catch(function () { saveStateBlocked = false; });
   }
+
 
   function ymKey(year, month) {
     return year + '-' + month;
@@ -271,6 +292,9 @@
     var el = document.getElementById(id);
     if (!el) return;
     el.classList.toggle('active', !!on);
+    if (!on && document.activeElement && document.activeElement !== document.body && el.contains(document.activeElement)) {
+      document.activeElement.blur();
+    }
     el.setAttribute('aria-hidden', on ? 'false' : 'true');
     if (!btnId) return;
     var btn = document.getElementById(btnId);
@@ -470,9 +494,15 @@
 
   function ensureData() {
     if (dataState !== 'idle') return;
+    if (window.location.protocol === 'file:') {
+        dataState = 'failed';
+        paintImportStatus();
+        return;
+    }
     dataState = 'loading';
     paintImportStatus();
-    fetch(REPORT_URL)
+    // 每次都取最新的 data.json（带时间戳 + 不走缓存）
+    fetch(REPORT_URL + (REPORT_URL.indexOf('?') >= 0 ? '&' : '?') + '_t=' + Date.now(), { cache: 'no-store' })
       .then(function (res) {
         if (!res.ok) throw new Error('HTTP ' + res.status);
         return res.json();
@@ -1484,9 +1514,15 @@
     });
   }
 
-  function openSavedCopy(id) {
+  function openSavedCopy(id, retry) {
     var saved = findCopy(id);
     if (!saved) return;
+    // 副本只存订单编号，需要 data.json 就绪才能还原
+    if ((!ordersData || !ordersData.length) && (retry || 0) < 10) {
+      ensureData();
+      setTimeout(function () { openSavedCopy(id, (retry || 0) + 1); }, 400);
+      return;
+    }
     closeFilter();
     closeRange();
     closeOrder();
@@ -1494,7 +1530,7 @@
     applyCopySession({
       id: saved.id,
       name: saved.name,
-      orders: cloneOrders(saved.orders),
+      orders: ordersByCodes(saved.codes),
       phase: 'view'
     });
   }
@@ -1515,7 +1551,7 @@
     if (copySession.phase === 'edit' && copySession.id) {
       var saved = findCopy(copySession.id);
       if (saved) {
-        copySession.orders = cloneOrders(saved.orders);
+        copySession.orders = ordersByCodes(saved.codes);
         copySession.phase = 'view';
         selectMonthsFromOrders(copySession.orders);
         detailValueFilters.table = null;
@@ -1535,14 +1571,14 @@
       var item = {
         id: 'c' + Date.now(),
         name: copySession.name,
-        orders: cloneOrders(kept)
+        codes: kept.map(function (o) { return o.code; })
       };
       copies.push(item);
       copySession.id = item.id;
     } else {
       var cur = findCopy(copySession.id);
       if (cur) {
-        cur.orders = cloneOrders(kept);
+        cur.codes = kept.map(function (o) { return o.code; });
         cur.name = copySession.name;
       }
     }
@@ -1707,21 +1743,21 @@
     paint();
   }
 
-  loadCopies();
-  loadState();
-  buildOptionControls();
-  buildControls();
-  bindLayerUi();
-  bindCopyUi();
-  bindOrderUi();
-  bindDetailFilterUi();
-  bindImportUi();
-  MOBILE_MQ.addEventListener('change', renderSelectedBlocks);
+  Promise.all([loadCopies(), loadState()]).finally(function () {
+    buildOptionControls();
+    buildControls();
+    bindLayerUi();
+    bindCopyUi();
+    bindOrderUi();
+    bindDetailFilterUi();
+    bindImportUi();
+    MOBILE_MQ.addEventListener('change', renderSelectedBlocks);
 
-  var openBtn = document.getElementById('openDataViewBtn');
-  if (openBtn) {
-    openBtn.addEventListener('click', openDataView);
-  }
+    var openBtn = document.getElementById('openDataViewBtn');
+    if (openBtn) {
+      openBtn.addEventListener('click', openDataView);
+    }
 
-  window.openDataView = openDataView;
+    window.openDataView = openDataView;
+  });
 })();

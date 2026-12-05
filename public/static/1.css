@@ -101,20 +101,28 @@
 }
 
 .dv-mode-btn[data-mode]:not(.active) {
-  opacity: .5;
+  opacity: .45;
+  filter: saturate(.55);
 }
 
 .dv-mode-btn.active {
   border-color: #000;
+  border-width: 3px;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, .18), 0 4px 10px rgba(0, 0, 0, .22);
+  transform: translateY(-1px);
+}
+
+.dv-mode-btn.active strong {
+  font-weight: 900;
 }
 
 .dv-mode-btn[data-mode="overview"] {
-  background: #8a24ff;
+  background: #a24bff;
 }
 
 .dv-mode-btn[data-mode="detail"],
 .dv-mode-btn[data-action="copy-update"] {
-  background: #e1f909;
+  background: #f2ff4d;
 }
 
 #dvFilterBtn {

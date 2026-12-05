@@ -27,6 +27,8 @@ let apiAvailable = true;
 let apiConnectLogged = false;
 
 async function fetchJsonSafe(url, options) {
+    // 本地文件方式打开没有后端，直接跳过，避免控制台满屏连接错误
+    if (window.location.protocol === 'file:') return null;
     try {
         options = Object.assign({ cache: 'no-store' }, options || {});
         const separator = url.includes('?') ? '&' : '?';
@@ -137,6 +139,7 @@ function isReadonlyMode() {
 let saveRequestSeq = 0;
 
 function saveToStorage() {
+    if (window.location.protocol === 'file:') return;   // 本地预览没有后端，不弹保存失败
     if (isReadonlyMode()) return;
     if (suppressLedgerSave) return;
     if (!ledgerLoaded) {
@@ -1137,6 +1140,13 @@ function showVerifyLayerAgain() {
     }
 }
 
+// 设 aria-hidden 前先把焦点移走，避免浏览器报 “Blocked aria-hidden ... retained focus”
+function blurInside(el) {
+    if (!el) return;
+    const active = document.activeElement;
+    if (active && active !== document.body && el.contains(active)) active.blur();
+}
+
 // 打开指定弹层并维护导航栈。
 function openOverlay(id) {
     const verifyOverlay = document.getElementById('verifyOverlay');
@@ -1149,6 +1159,7 @@ function openOverlay(id) {
     if (currentActive && currentActive.id !== id) {
         navStack.push(currentActive.id);
         currentActive.classList.remove('active');
+        blurInside(currentActive);
         currentActive.setAttribute('aria-hidden', 'true');
         if (reopenVerifyOnClose) restoreOverlayHome(currentActive);
         if (document.activeElement) document.activeElement.blur();
@@ -1273,6 +1284,7 @@ function returnToVerifyPanel() {
         const el = document.getElementById(id);
         if (!el) return;
         el.classList.remove('active');
+        blurInside(el);
         el.setAttribute('aria-hidden', 'true');
         restoreOverlayHome(el);
     });
@@ -1319,6 +1331,7 @@ function goBack() {
     const shouldReopenVerify = reopenVerifyOnClose;
 
     currentActive.classList.remove('active');
+    blurInside(currentActive);
     currentActive.setAttribute('aria-hidden', 'true');
     restoreOverlayHome(currentActive);
 
@@ -1358,6 +1371,7 @@ document.addEventListener('keydown', (e) => {
             const sl = subLayers[i];
             if (sl.classList.contains('open')) {
                 sl.classList.remove('open');
+                blurInside(sl);
                 sl.setAttribute('aria-hidden', 'true');
                 return;
             }
@@ -1575,6 +1589,17 @@ function showVerifyFrontToast(message) {
     });
 
     syncBtn();
+
+    // 本地文件方式打开：不连后端，直接跳过验证进面板，方便看样式
+    if (window.location.protocol === 'file:') {
+        window.addEventListener('load', function () {
+            hasFullAccess = true;
+            const ovEl = document.getElementById('verifyOverlay');
+            if (ovEl) ovEl.classList.add('hidden');
+            exitVerifyEntryMode();
+            window.scrollTo(0, 0);
+        });
+    }
 })();
 
 //#endregion

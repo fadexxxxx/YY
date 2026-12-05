@@ -433,7 +433,16 @@ class Default(WorkerEntrypoint):
             return json_response({"ok": False, "error": str(e)}, 500)
 
         # 其余路径（HTML/CSS/JS/图片）交给 Static Assets 处理
-        return await env.ASSETS.fetch(request)
+        resp = await env.ASSETS.fetch(request)
+        # HTML/CSS/JS/JSON 一律不缓存：每次打开都拿最新
+        try:
+            if path.lower().endswith((".html", ".css", ".js", ".json")) or path.lower() in ("", "/"):
+                headers = {k: v for k, v in resp.headers.items()}
+                headers["Cache-Control"] = "no-store"
+                return Response(resp.body, status=resp.status, headers=headers)
+        except Exception:
+            pass
+        return resp
 
     # ---- ledger ----
     async def h_ledger_years(self, db):
