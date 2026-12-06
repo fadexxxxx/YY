@@ -2679,7 +2679,43 @@ document.getElementById('noteSaveBtn')?.addEventListener('click', () => {
     saveToStorage();
 });
 
+const NOTE_FILL_MONTHS = ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'];
+var noteFillMode = { cashRemain: false, salaryAll: false };
+
+function noteFillLine(label, value, blankIfEmpty) {
+    const shown = formatCategoryDisplay(value);
+    if (!shown && blankIfEmpty) return `${label}:`;
+    return `${label}: ${shown || 0}`;
+}
+
+// 和现金面板 On Hand 同一套：填了实际金额用实际，否则用初始金额（空按 0）+ 这半月 Total。
+function cashShownOnHand(data, halfIndex, halfTotal) {
+    const onHand = Array.isArray(data.cashOnHand) ? data.cashOnHand : ['', ''];
+    const actual = Array.isArray(data.cashOnHandActual) ? data.cashOnHandActual : ['', ''];
+    const initialRaw = normalizeLedgerDayValue(onHand[halfIndex]);
+    const initial = isNoAmountDayValue(initialRaw) ? 0 : Number(initialRaw);
+    const real = normalizeLedgerDayValue(actual[halfIndex]);
+    if (!isNoAmountDayValue(real)) return Number(real);
+    return initial + halfTotal;
+}
+
+function syncNoteFillModeButtons() {
+    const cashBtn = document.getElementById('noteCashModeBtn');
+    const salaryBtn = document.getElementById('noteSalaryModeBtn');
+    if (cashBtn) {
+        cashBtn.textContent = noteFillMode.cashRemain ? '实际剩余' : '实际收入';
+        cashBtn.classList.toggle('is-on', noteFillMode.cashRemain);
+    }
+    if (salaryBtn) {
+        salaryBtn.textContent = noteFillMode.salaryAll ? '总工资' : '现金工资';
+        salaryBtn.classList.toggle('is-on', noteFillMode.salaryAll);
+    }
+}
+
 function getNoteFillText(key) {
+    if (key === 'divider') return '-'.repeat(20);
+    if (key === 'brackets') return '〖〗';
+    if (key === 'arrow') return '▶';
     const data = monthData[currentMonth] || {};
     const cashDays = Array.isArray(data.cashDays) ? data.cashDays : [];
     // 上半月固定到 15 号（月份不足 15 天时取最后一天），不能用天数对半切，否则 2 月会变成 1-14 / 15-28
@@ -2687,31 +2723,132 @@ function getNoteFillText(key) {
     const cash1 = sumLedgerDayArray(cashDays.slice(0, midpoint));
     const cash2 = sumLedgerDayArray(cashDays.slice(midpoint));
     const salaryRows = Array.isArray(data.salaryRows) ? data.salaryRows : [];
-    const salarySum = (col) => salaryRows.reduce((sum, row) => sum + parseVal((row || [])[col]), 0);
-    const fills = {
-        cashTotal: ['现金Total', cash1 + cash2],
-        cash1: ['现金1-15', cash1],
-        cash2: ['现金16-31', cash2],
-        salary1: ['工资1-15', salarySum(1)],
-        salary2: ['工资16-31', salarySum(2)],
-    };
-    const [label, value] = fills[key] || [];
-    if (!label) return '';
-    return `${label}: ${formatCategoryDisplay(value) || 0}`;
+    const checkRows = Array.isArray(data.salaryCheckRows) ? data.salaryCheckRows : [];
+    const colSum = (rows, col) => rows.reduce((sum, row) => sum + parseVal((row || [])[col]), 0);
+    const salary1 = colSum(salaryRows, 1);
+    const salary2 = colSum(salaryRows, 2);
+    const check1 = colSum(checkRows, 1);
+    const check2 = colSum(checkRows, 2);
+    if (key === 'cash1' || key === 'cash2' || key === 'cashTotal') {
+        if (noteFillMode.cashRemain) {
+            const hand1 = cashShownOnHand(data, 0, cash1);
+            const hand2 = cashShownOnHand(data, 1, cash2);
+            const monthName = NOTE_FILL_MONTHS[currentMonth] || '';
+            const remain = {
+                cash1: noteFillLine('现金1-15实际剩余', hand1),
+                cash2: noteFillLine('现金16-31实际剩余', hand2),
+                cashTotal: noteFillLine(`${monthName}实际剩余`, hand1 + hand2),
+            };
+            return remain[key];
+        }
+        const income = {
+            cashTotal: noteFillLine('现金Total', cash1 + cash2),
+            cash1: noteFillLine('现金1-15', cash1),
+            cash2: noteFillLine('现金16-31', cash2),
+        };
+        return income[key];
+    }
+    if (key === 'salary1' || key === 'salary2' || key === 'salaryTotal') {
+        if (noteFillMode.salaryAll) {
+            const allPay = {
+                salary1: noteFillLine('工资（支票）1-15', check1, true),
+                salary2: noteFillLine('工资（支票）16-31', check2, true),
+                salaryTotal: noteFillLine('实际总工资（现金+支票）', salary1 + salary2 + check1 + check2),
+            };
+            return allPay[key];
+        }
+        const cashPay = {
+            salary1: noteFillLine('工资1-15', salary1),
+            salary2: noteFillLine('工资16-31', salary2),
+            salaryTotal: noteFillLine('现金总工资', salary1 + salary2),
+        };
+        return cashPay[key];
+    }
+    return '';
 }
 
 const noteFillRow = document.getElementById('noteFillRow');
 noteFillRow?.addEventListener('mousedown', (e) => {
-    if (e.target.closest('[data-note-fill]')) e.preventDefault();
+    if (e.target.closest('[data-note-fill], [data-note-mode]')) e.preventDefault();
 });
 noteFillRow?.addEventListener('click', (e) => {
+    const modeBtn = e.target.closest('[data-note-mode]');
+    if (modeBtn) {
+        if (modeBtn.dataset.noteMode === 'cash') noteFillMode.cashRemain = !noteFillMode.cashRemain;
+        else noteFillMode.salaryAll = !noteFillMode.salaryAll;
+        syncNoteFillModeButtons();
+        return;
+    }
     const btn = e.target.closest('[data-note-fill]');
     const editor = document.getElementById('noteEditor');
     if (!btn || !noteState.editing || !editor) return;
-    const text = getNoteFillText(btn.dataset.noteFill);
+    const key = btn.dataset.noteFill;
+    const text = getNoteFillText(key);
     if (!text) return;
+    const start = editor.selectionStart;
     editor.focus();
-    editor.setRangeText(text, editor.selectionStart, editor.selectionEnd, 'end');
+    editor.setRangeText(`${text}  `, start, editor.selectionEnd, 'end');
+    if (key === 'brackets') editor.setSelectionRange(start + 1, start + 1);
+});
+
+// 等号才计算。等号左边必须是「数字、加减乘除、数字」往下接，中间只能有空格。
+function noteFormulaBeforeEquals(text, equalsIndex) {
+    let start = equalsIndex;
+    while (start > 0 && /[0-9+\-*/. ]/.test(text[start - 1])) start--;
+    return text.slice(start, equalsIndex);
+}
+
+function evaluateNoteFormula(expr) {
+    const tokens = [];
+    let i = 0;
+    while (i < expr.length) {
+        if (expr[i] === ' ') { i++; continue; }
+        if ('+-*/'.includes(expr[i])) {
+            tokens.push(expr[i]);
+            i++;
+            continue;
+        }
+        const matched = /^(?:\d+\.?\d*|\.\d+)/.exec(expr.slice(i));
+        if (!matched) return null;
+        tokens.push(Number(matched[0]));
+        i += matched[0].length;
+    }
+    if (tokens.length < 3 || tokens.length % 2 === 0) return null;
+    for (let t = 0; t < tokens.length; t++) {
+        const ok = t % 2 === 0 ? typeof tokens[t] === 'number' : typeof tokens[t] === 'string';
+        if (!ok) return null;
+    }
+    const reduced = [tokens[0]];
+    for (let t = 1; t < tokens.length; t += 2) {
+        const op = tokens[t];
+        const right = tokens[t + 1];
+        if (op === '*' || op === '/') {
+            const left = reduced.pop();
+            if (op === '/' && right === 0) return null;
+            reduced.push(op === '*' ? left * right : left / right);
+        } else {
+            reduced.push(op, right);
+        }
+    }
+    let result = reduced[0];
+    for (let t = 1; t < reduced.length; t += 2) {
+        result = reduced[t] === '+' ? result + reduced[t + 1] : result - reduced[t + 1];
+    }
+    if (!Number.isFinite(result)) return null;
+    const rounded = Math.round(result * 1e10) / 1e10;
+    if (rounded === 0) return '0';
+    return String(rounded);
+}
+
+document.getElementById('noteEditor')?.addEventListener('input', (e) => {
+    if (e.inputType !== 'insertText' || e.data !== '=') return;
+    if (isReadonlyMode() || !noteState.editing) return;
+    const editor = e.target;
+    const pos = editor.selectionStart;
+    if (pos == null || editor.value[pos - 1] !== '=') return;
+    const shown = evaluateNoteFormula(noteFormulaBeforeEquals(editor.value, pos - 1));
+    if (shown == null) return;
+    editor.setRangeText(shown, pos, pos, 'end');
 });
 
 document.getElementById('noteTabs')?.addEventListener('click', (e) => {

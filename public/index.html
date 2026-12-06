@@ -19,7 +19,6 @@
 
 
     <link rel="stylesheet" href="static/css.css">
-    <link rel="stylesheet" href="static/1.css">
 
 </head>
 
@@ -1215,13 +1214,27 @@
                         </div>
                     </div>
                     <div class="note-fill-row" id="noteFillRow" hidden>
-                        <span class="note-fill-label">现金:</span>
-                        <button type="button" class="tr-custom-fill-btn" data-note-fill="cashTotal">Total</button>
-                        <button type="button" class="tr-custom-fill-btn" data-note-fill="cash1">1-15</button>
-                        <button type="button" class="tr-custom-fill-btn" data-note-fill="cash2">16-31</button>
-                        <span class="note-fill-label">工资:</span>
-                        <button type="button" class="tr-custom-fill-btn" data-note-fill="salary1">1-15</button>
-                        <button type="button" class="tr-custom-fill-btn" data-note-fill="salary2">16-31</button>
+                        <div class="note-fill-group note-fill-cash">
+                            <span class="note-fill-label">现金:</span>
+                            <button type="button" class="tr-custom-fill-btn note-fill-mode" id="noteCashModeBtn" data-note-mode="cash">实际收入</button>
+                            <button type="button" class="tr-custom-fill-btn" data-note-fill="cashTotal">Total</button>
+                            <button type="button" class="tr-custom-fill-btn" data-note-fill="cash1">1-15</button>
+                            <button type="button" class="tr-custom-fill-btn" data-note-fill="cash2">16-31</button>
+                        </div>
+                        <div class="note-fill-group note-fill-salary">
+                            <span class="note-fill-label">工资:</span>
+                            <button type="button" class="tr-custom-fill-btn note-fill-mode" id="noteSalaryModeBtn" data-note-mode="salary">现金工资</button>
+                            <button type="button" class="tr-custom-fill-btn" data-note-fill="salaryTotal">Total</button>
+                            <button type="button" class="tr-custom-fill-btn" data-note-fill="salary1">1-15</button>
+                            <button type="button" class="tr-custom-fill-btn" data-note-fill="salary2">16-31</button>
+                        </div>
+                        <div class="note-fill-tools">
+                            <button type="button" class="tr-custom-fill-btn note-fill-divider" data-note-fill="divider">分割线</button>
+                            <span class="note-fill-marks">
+                                <button type="button" class="tr-custom-fill-btn note-fill-mark" data-note-fill="brackets">〖〗</button>
+                                <button type="button" class="tr-custom-fill-btn note-fill-mark" data-note-fill="arrow">▶</button>
+                            </span>
+                        </div>
                     </div>
                     <div class="tr-custom-table-wrap note-content" id="noteContent">
                         <div class="note-view" id="noteView"></div>
