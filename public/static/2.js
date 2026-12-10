@@ -2,12 +2,14 @@
   var LAYER_ID = 'dataViewLayer';
   var STORE_KEY = 'dv-view-state';
   var COPIES_KEY = 'dv-copies';
-  var YEARS = [2023, 2024, 2025];
+  var YEARS = [2023, 2024, 2025, 2026];
   var MONTHS_FOR = {
     2023: [5, 6, 7, 8, 9, 10, 11, 12],
     2024: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    2025: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    2025: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+    2026: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
   };
+  var TAG_MATCH_MAX = 50;
 
   var OVERVIEW_FIELDS = ['现金收入', '现金小费', '75折单数', '75折金额', '作废订单数', '作废金额', '取消单数', '取消金额', '应收现金', '实收金额', '差额'];
   var OVERVIEW_HEAD = [
@@ -63,7 +65,8 @@
   var selectedMonths = {
     2023: {},
     2024: {},
-    2025: {}
+    2025: {},
+    2026: {}
   };
   var viewMode = 'detail';
   var selectedFields = {
@@ -75,6 +78,9 @@
     table: null,
     server: null
   };
+  var TAG_KEYS = ['JIM', 'Zhang'];
+  var tagSets = { JIM: [], Zhang: [] };
+  var tagFilters = { JIM: false, Zhang: false };
   /* 自定义副本：null = 原始面板；phase: create | view | edit */
   var copies = [];
   var saveStateBlocked = false;
@@ -121,6 +127,108 @@
       var raw = payload && Array.isArray(payload.copies) ? payload.copies : [];
       copies = raw.filter(function (c) { return c && c.id && Array.isArray(c.codes); })
         .map(function (c) { return { id: c.id, name: c.name || '', codes: c.codes.slice() }; });
+    });
+  }
+
+  function applyTagSetsFromData(data) {
+    if (!data) return;
+    if (data.tagSets && typeof data.tagSets === 'object') {
+      TAG_KEYS.forEach(function (k) {
+        if (Array.isArray(data.tagSets[k])) tagSets[k] = data.tagSets[k].slice();
+      });
+      return;
+    }
+    if (!Array.isArray(data.copies)) return;
+    data.copies.forEach(function (c) {
+      if (!c || !Array.isArray(c.codes)) return;
+      var n = String(c.name || '');
+      if (n.toUpperCase() === 'JIM') tagSets.JIM = c.codes.slice();
+      if (n === 'Zhang') tagSets.Zhang = c.codes.slice();
+    });
+  }
+
+  function anyTagFilterOn() {
+    for (var i = 0; i < TAG_KEYS.length; i++) {
+      if (tagFilters[TAG_KEYS[i]]) return true;
+    }
+    return false;
+  }
+
+  function orderPassesTagFilter(o) {
+    if (!anyTagFilterOn() || !o) return true;
+    var code = o.code;
+    for (var i = 0; i < TAG_KEYS.length; i++) {
+      var key = TAG_KEYS[i];
+      if (!tagFilters[key]) continue;
+      var codes = tagSets[key] || [];
+      if (codes.indexOf(code) >= 0) return true;
+    }
+    return false;
+  }
+
+  function ordersForMonth(year, month) {
+    var out = [];
+    (ordersData || []).forEach(function (o) {
+      if (o.year !== year || o.month !== month) return;
+      if (!orderPassesTagFilter(o)) return;
+      out.push(o);
+    });
+    return out;
+  }
+
+  function roundMoney(n) {
+    return Math.round(n * 100) / 100;
+  }
+
+  function aggregateOrdersToTask(list) {
+    var rec = {
+      '现金单数': 0,
+      '现金收入': 0,
+      '75折单数': 0,
+      '75折金额': 0,
+      '作废订单数': 0,
+      '作废金额': 0,
+      '取消单数': 0,
+      '取消金额': 0
+    };
+    (list || []).forEach(function (o) {
+      var total = Number(o.total) || 0;
+      var disc = Number(o.disc) || 0;
+      var kind = statusKind(o.status);
+      if (kind === 'cancel') {
+        rec['取消单数']++;
+        rec['取消金额'] += total;
+      } else if (kind === 'void') {
+        rec['作废订单数']++;
+        rec['作废金额'] += total;
+      } else if (disc > 0) {
+        rec['75折单数']++;
+        rec['75折金额'] += total;
+      } else {
+        rec['现金单数']++;
+        rec['现金收入'] += total;
+      }
+    });
+    Object.keys(rec).forEach(function (k) {
+      if (COUNT_FIELDS.indexOf(k) < 0) rec[k] = roundMoney(rec[k]);
+    });
+    fillTaskFormulas(rec);
+    rec['实收金额'] = rec['应收现金'];
+    rec['差额'] = 0;
+    return rec;
+  }
+
+  function ensureYearsFromOrders(list) {
+    (list || []).forEach(function (o) {
+      if (!o || !o.year || !o.month) return;
+      if (YEARS.indexOf(o.year) < 0) {
+        YEARS.push(o.year);
+        YEARS.sort();
+        selectedMonths[o.year] = selectedMonths[o.year] || {};
+        if (!MONTHS_FOR[o.year]) {
+          MONTHS_FOR[o.year] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+        }
+      }
     });
   }
 
@@ -203,7 +311,12 @@
 
   function saveState() {
     if (copySession || saveStateBlocked) return;
-    prefsSet(STORE_KEY, { months: selectedMonths, fields: selectedFields, mode: viewMode });
+    prefsSet(STORE_KEY, {
+      months: selectedMonths,
+      fields: selectedFields,
+      mode: viewMode,
+      tagFilters: JSON.parse(JSON.stringify(tagFilters))
+    });
   }
 
   function loadState() {
@@ -224,6 +337,10 @@
         });
       });
       if (s.mode === 'detail' || s.mode === 'overview') viewMode = s.mode;
+      var savedTags = s.tagFilters || {};
+      TAG_KEYS.forEach(function (k) {
+        if (k in savedTags) tagFilters[k] = !!savedTags[k];
+      });
       saveStateBlocked = false;
     }).catch(function () { saveStateBlocked = false; });
   }
@@ -422,7 +539,14 @@
   }
 
   function taskRecord(year, month) {
+    if (anyTagFilterOn() && ordersData && ordersData.length) {
+      return aggregateOrdersToTask(ordersForMonth(year, month));
+    }
     return taskData ? taskData[ymKey(year, month)] : undefined;
+  }
+
+  function overviewCaptionSuffix() {
+    return anyTagFilterOn() ? '（已选汇总）' : '';
   }
 
   function makeOverviewPairCell(col, values) {
@@ -526,6 +650,7 @@
     ordersData = data.orders;
     taskData = data.task || {};
     dataState = 'ready';
+    ensureYearsFromOrders(ordersData);
     detailValueFilters.table = null;
     detailValueFilters.server = null;
     importInfo = {
@@ -533,6 +658,7 @@
       months: Object.keys(taskData).length,
       orders: data.orders.length
     };
+    if (data.tagSets || data.copies) applyTagSetsFromData(data);
   }
 
   function cellText(v) {
@@ -570,6 +696,93 @@
       if (wb.SheetNames[i].trim().toLowerCase() === want) return wb.Sheets[wb.SheetNames[i]];
     }
     return null;
+  }
+
+  function resolveSheet(wb, primary, aliases) {
+    var ws = findSheet(wb, primary);
+    if (ws) return ws;
+    for (var i = 0; i < aliases.length; i++) {
+      ws = findSheet(wb, aliases[i]);
+      if (ws) return ws;
+    }
+    return null;
+  }
+
+  function tableFromTagNote(note) {
+    var m = /^A(\d+)/i.exec(cellText(note));
+    if (m) {
+      var n = Number(m[1]);
+      return 'A' + (n < 10 ? '0' : '') + n;
+    }
+    if (cellText(note).indexOf('外卖') >= 0) return '外卖';
+    return null;
+  }
+
+  function looksLikeOrderCode(v) {
+    var s = cellText(v);
+    if (!s || /^[\d.]+$/.test(s)) return '';
+    if (/^cancel#/i.test(s) || /[a-z]/i.test(s)) return s;
+    return '';
+  }
+
+  function matchTagEntry(entry, orders, used, note) {
+    if (entry.code) {
+      if (used[entry.code]) return null;
+      for (var i = 0; i < orders.length; i++) {
+        if (orders[i].code === entry.code) {
+          used[entry.code] = true;
+          return entry.code;
+        }
+      }
+    }
+    var best = null;
+    var bestScore = 1e9;
+    for (var j = 0; j < orders.length; j++) {
+      var o = orders[j];
+      if (used[o.code]) continue;
+      if (o.year !== entry.y || o.month !== entry.m || o.day !== entry.d) continue;
+      var diff = Math.abs((Number(o.total) || 0) - entry.amt);
+      var hint = tableFromTagNote(note);
+      if (hint === '外卖') {
+        if (String(o.svc || '').indexOf('外') >= 0 || String(o.table || '').indexOf('外卖') >= 0) diff -= 20;
+      } else if (hint && String(o.table || '') === hint) diff -= 30;
+      if (diff < bestScore) {
+        bestScore = diff;
+        best = o;
+      }
+    }
+    if (!best || bestScore > TAG_MATCH_MAX) return null;
+    used[best.code] = true;
+    return best.code;
+  }
+
+  function parseTagRows(rows, orders) {
+    var used = {};
+    var out = { JIM: [], Zhang: [] };
+    rows.forEach(function (row, ri) {
+      if (!row || ri === 0) return;
+      if (cellText(row[0]).toLowerCase() === 'jim') {
+        var p = excelDateParts(row[1]);
+        var amt = cellNum(row[2]);
+        if (!p || amt === null) return;
+        var code = matchTagEntry({
+          y: p.y, m: p.m, d: p.d, amt: amt,
+          code: looksLikeOrderCode(row[4])
+        }, orders, used, row[3]);
+        if (code) out.JIM.push(code);
+      }
+      if (cellText(row[6]) === 'Zhang') {
+        var pz = excelDateParts(row[7]);
+        var amtz = cellNum(row[8]);
+        if (!pz || amtz === null) return;
+        var codeZ = matchTagEntry({
+          y: pz.y, m: pz.m, d: pz.d, amt: amtz,
+          code: looksLikeOrderCode(row[9])
+        }, orders, used, '');
+        if (codeZ) out.Zhang.push(codeZ);
+      }
+    });
+    return { JIM: out.JIM, Zhang: out.Zhang };
   }
 
   // 有些表 !ref 被格式撑到百万行；仅在离谱时才扫全表收紧，否则直接用 !ref
@@ -700,13 +913,17 @@
   function parseWorkbook(buf, fileName) {
     if (!window.XLSX) throw new Error('Excel 解析库没有加载');
     var wb = XLSX.read(new Uint8Array(buf), { type: 'array' });
-    var taskWs = findSheet(wb, 'Task');
-    var fWs = findSheet(wb, 'F');
-    if (!taskWs && !fWs) throw new Error('文件里没有 Task 页和 F 页');
+    var taskWs = resolveSheet(wb, 'Task', ['总结', 'task']);
+    var fWs = resolveSheet(wb, 'F', ['全部订单', 'f']);
+    if (!taskWs && !fWs) throw new Error('文件里没有 Task/总结 或 F/全部订单 页');
+    var orders = fWs ? parseFRows(sheetRows(fWs)) : [];
+    var tagWs = resolveSheet(wb, '1', ['标签1', '标签 1']);
+    var tagSetsParsed = tagWs ? parseTagRows(sheetRows(tagWs), orders) : null;
     return {
       fileName: fileName,
       task: taskWs ? parseTaskRows(sheetRows(taskWs)) : {},
-      orders: fWs ? parseFRows(sheetRows(fWs)) : []
+      orders: orders,
+      tagSets: tagSetsParsed
     };
   }
 
@@ -738,7 +955,9 @@
       setImportBtnText('读取中…');
       file.arrayBuffer()
         .then(function (buf) {
-          applyExcelData(parseWorkbook(buf, file.name));
+          var parsed = parseWorkbook(buf, file.name);
+          applyExcelData(parsed);
+          if (copySession) selectMonthsFromOrders(liveOrders());
           renderSelectedBlocks();
         })
         .catch(function () {
@@ -776,6 +995,7 @@
       var months = selectedMonthList(year);
       list.forEach(function (o) {
         if (o.year !== year || months.indexOf(o.month) < 0 || !detailStatusPass(o)) return;
+        if (!orderPassesTagFilter(o)) return;
         if (!detailValueAllowed('table', o.table) || !detailValueAllowed('server', o.server)) return;
         fn(o);
       });
@@ -1268,10 +1488,10 @@
     var yearSums = activeYears.map(function (year) {
       return sumTaskRecords(selectedMonthList(year).map(function (month) { return taskRecord(year, month); }));
     });
-    appendOverviewBlock(host, cols, '总计', activeYears.map(yearShortLabel), yearSums);
+    appendOverviewBlock(host, cols, '总计' + overviewCaptionSuffix(), activeYears.map(yearShortLabel), yearSums);
     activeYears.forEach(function (year) {
       var months = selectedMonthList(year);
-      appendOverviewBlock(host, cols, String(year),
+      appendOverviewBlock(host, cols, String(year) + overviewCaptionSuffix(),
         months.map(function (month) { return MONTH_ZH[month - 1]; }),
         months.map(function (month) { return taskRecord(year, month); }));
     });
@@ -1355,9 +1575,33 @@
     paintFilterCount();
   }
 
+  function isReservedTagCopyName(name) {
+    var n = String(name || '').toLowerCase();
+    return n === 'jim' || n === 'zhang';
+  }
+
+  function onTagFiltersChanged() {
+    saveState();
+    renderFieldButtons();
+    renderSelectedBlocks();
+    paintFilterCount();
+  }
+
   function buildCopyRow() {
     var row = ce('div', 'dv-copy-row');
     if (copySession) return row;
+    TAG_KEYS.forEach(function (key) {
+      var btn = ce('button', 'dv-copy-chip' + (tagFilters[key] ? ' active' : ''), key);
+      btn.type = 'button';
+      btn.setAttribute('data-tag-filter', key);
+      btn.title = (tagSets[key] || []).length ? key + '：' + tagSets[key].length + ' 单' : key;
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        tagFilters[key] = !tagFilters[key];
+        onTagFiltersChanged();
+      });
+      row.appendChild(btn);
+    });
     var neu = ce('button', 'dv-copy-new', '自定义');
     neu.type = 'button';
     neu.addEventListener('click', function (e) {
@@ -1366,6 +1610,7 @@
     });
     row.appendChild(neu);
     copies.forEach(function (c) {
+      if (isReservedTagCopyName(c.name)) return;
       var chip = ce('button', 'dv-copy-chip', c.name);
       chip.type = 'button';
       chip.title = c.name;
@@ -1736,6 +1981,7 @@
   }
 
   Promise.all([loadCopies(), loadState()]).finally(function () {
+    ensureData();
     buildOptionControls();
     buildControls();
     bindLayerUi();
