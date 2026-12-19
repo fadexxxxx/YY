@@ -7201,7 +7201,36 @@
     padding:10px;
     display:flex;
     flex-direction:column;
-    gap:20px;
+    gap:12px;
+    flex-shrink:0;
+    overflow-y:auto;
+  }
+  .inv-section {
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+  .inv-section-tag {
+    font-size:13px;
+    font-weight:900;
+    color:#202020;
+    line-height:1;
+    display:inline-block;
+  }
+  .inv-btn-changed {
+    background:linear-gradient(135deg,#e9d5ff,#d8b4fe) !important;
+    color:#202020 !important;
+  }
+  .inv-changed-list {
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+  .inv-box-divider {
+    width:100%;
+    border-top:2px dashed #202020;
+    opacity:0.6;
+    margin:4px 0;
     flex-shrink:0;
   }
   .inv-stock-box.inv-record-in {
@@ -7222,7 +7251,7 @@
     display:flex;
     align-items:center;
     justify-content:center;
-    z-index:12;
+    z-index:99999;
     background:rgba(255,255,255,.55);
     -webkit-backdrop-filter:blur(6px);
     backdrop-filter:blur(6px);
@@ -7244,6 +7273,68 @@
     min-height:30vh;
     max-width:90vw;
     max-height:80vh;
+  }
+  .inv-type-card-in {
+    background:linear-gradient(180deg,#d4ffd4,#b8f5b8) !important;
+    border:3px solid #20ff02 !important;
+  }
+  .inv-type-card-out {
+    background:linear-gradient(180deg,#ab69ffeb,#9a7cff) !important;
+    border:3px solid #2f00ff !important;
+  }
+  .inv-type-pop-head {
+    position:relative;
+    width:100%;
+    display:flex;
+    align-items:center;
+    justify-content:flex-start;
+    flex-shrink:0;
+    padding-bottom:6px;
+    border-bottom:1px solid rgba(0,0,0,0.15);
+    padding-right:44px;
+  }
+  .inv-type-pop-head .red-dot {
+    position:absolute;
+    right:0;
+    top:50%;
+    transform:translateY(-50%);
+    margin-bottom:0;
+  }
+  .inv-type-pop-title {
+    font-size:17px;
+    font-weight:900;
+    color:#202020;
+  }
+  .inv-type-pop-body {
+    width:100%;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+    overflow-y:auto;
+    max-height:65vh;
+    padding-top:6px;
+  }
+  .inv-type-item-row {
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+    background:rgba(255,255,255,0.45);
+    padding:8px 10px;
+    border-radius:12px;
+    border:1px solid rgba(0,0,0,0.1);
+  }
+  .inv-type-time-label {
+    font-size:13px;
+    font-weight:900;
+    color:#202020;
+    opacity:0.85;
+  }
+  .inv-type-empty {
+    font-size:14px;
+    color:#555;
+    padding:16px 0;
+    text-align:center;
+    width:100%;
   }
   .inv-full-layer {
     position:fixed;
@@ -7268,20 +7359,54 @@
     flex-direction:column;
     overflow:hidden;
   }
-  .inv-full-head {
+  .inv-full-box > .inv-full-head {
     position:relative;
-    gap:15px;
     flex-shrink:0;
+    display:flex;
+    align-items:center;
+    justify-content:flex-start;
+    padding:10px 14px 6px 13px;
+    box-sizing:border-box;
   }
-  .inv-full-head .red-dot {
+  .inv-full-box > .inv-full-head .red-dot {
+    position:absolute;
+    right:14px;
     top:50%;
     transform:translateY(-50%);
     margin-bottom:0;
+    margin-left:auto;
   }
   .inv-full-title {
     font-size:18px;
     font-weight:900;
     color:#202020;
+    margin:0;
+    padding:0;
+  }
+  .inv-full-filter-btns {
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin-left:14px;
+  }
+  .inv-full-tab-btn {
+    height:28px;
+    padding:0 12px;
+    font-size:13px;
+    font-weight:900;
+    line-height:1;
+    color:#202020;
+    background:rgba(255,255,255,0.7);
+    border:2px solid #202020;
+    border-radius:999px;
+    cursor:pointer;
+    box-shadow:0 2px 6px rgba(0,0,0,0.08);
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .inv-full-tab-btn:active {
+    transform:translateY(1px);
   }
   .inv-full-scroll {
     flex:1;
@@ -7336,7 +7461,8 @@
     display:flex;
     flex-direction:column;
   }
-  .inv-full-head {
+  .inv-full-col .inv-full-head,
+  .inv-full-col-first .inv-full-head {
     min-height:38px;
     padding:4px 5px;
     display:flex;
@@ -7472,12 +7598,12 @@
   .inv-stock-list {
     display:flex;
     flex-direction:column;
-    gap:35px;
+    gap:15px;
   }
   .inv-cat-group {
     display:flex;
     flex-wrap:wrap;
-    gap:12px;
+    gap:15px;
   }
   .inv-stock-btn {
     position:relative;

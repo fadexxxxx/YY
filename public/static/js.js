@@ -18194,8 +18194,7 @@ function buildInvRecordBox(rec) {
     head.className = 'inv-record-head';
     const timeEl = document.createElement('div');
     timeEl.className = 'inv-update-time';
-    const timeLabel = rec.type === 'in' ? '入库时间:' : (rec.type === 'out' ? '出库时间:' : '更新时间:');
-    timeEl.textContent = `${timeLabel}${rec.time}`;
+    timeEl.textContent = `更新时间:${rec.time}`;
     head.appendChild(timeEl);
 
     if (rec.type === 'in' || rec.type === 'out' || rec.type === 'panelZ') {
@@ -18230,6 +18229,41 @@ function buildInvRecordBox(rec) {
     }
     box.appendChild(head);
 
+    // 上半部分：本次变动项目，按 inv-cat-group 显示
+    if (rec.changed && rec.changed.length) {
+        const changedSection = document.createElement('div');
+        changedSection.className = 'inv-section inv-section-changed';
+
+        const changedTag = document.createElement('div');
+        changedTag.className = 'inv-section-tag';
+        changedTag.textContent = rec.type === 'in' ? '入库' : (rec.type === 'out' ? '出库' : '变动');
+        changedSection.appendChild(changedTag);
+
+        const changedWrap = document.createElement('div');
+        changedWrap.className = 'inv-changed-list';
+        renderGroupedItems(changedWrap, rec.changed, (item) => {
+            const btn = document.createElement('span');
+            btn.className = 'inv-stock-btn inv-btn-changed';
+            btn.innerHTML = `<span class="inv-stock-name">${escapeHtml(item.name)}</span><span class="inv-qty">${item.del ? 'del' : item.qty}</span>` + (['牛','羊','鸡','鸡翅'].includes(item.name) ? '<span class="inv-star">★</span>' : '');
+            return btn;
+        });
+        changedSection.appendChild(changedWrap);
+        box.appendChild(changedSection);
+
+        // 中间虚线分割
+        const divider = document.createElement('div');
+        divider.className = 'inv-box-divider';
+        box.appendChild(divider);
+    }
+
+    const stockSection = document.createElement('div');
+    stockSection.className = 'inv-section inv-section-stock';
+
+    const stockTag = document.createElement('div');
+    stockTag.className = 'inv-section-tag';
+    stockTag.textContent = '现有库存';
+    stockSection.appendChild(stockTag);
+
     const list = document.createElement('div');
     list.className = 'inv-stock-list';
     let items;
@@ -18250,7 +18284,8 @@ function buildInvRecordBox(rec) {
         btn.innerHTML = `<span class="inv-stock-name">${escapeHtml(item.name)}</span><span class="inv-qty">${rec.stock[item.name] || 0}</span>` + (['牛','羊','鸡','鸡翅'].includes(item.name) ? '<span class="inv-star">★</span>' : '');
         return btn;
     });
-    box.appendChild(list);
+    stockSection.appendChild(list);
+    box.appendChild(stockSection);
     return box;
 }
 
@@ -18744,6 +18779,118 @@ const invFullPrev = document.getElementById('invFullPrev');
 const invFullNext = document.getElementById('invFullNext');
 if (invFullPrev) invFullPrev.addEventListener('click', () => invFullStep(-1));
 if (invFullNext) invFullNext.addEventListener('click', () => invFullStep(1));
+
+// 弹窗展示特定类型的连续历史记录
+function openInvTypePopup(filterType, titleText) {
+    const oldPop = document.querySelector('.inv-type-pop');
+    if (oldPop) oldPop.remove();
+
+    const pop = document.createElement('div');
+    pop.className = 'inv-detail-pop inv-type-pop';
+
+    const card = document.createElement('div');
+    let cardColorCls = '';
+    if (filterType === 'in') cardColorCls = 'inv-type-card-in';
+    else if (filterType === 'out') cardColorCls = 'inv-type-card-out';
+    card.className = `inv-detail-card inv-type-card ${cardColorCls}`;
+
+    const head = document.createElement('div');
+    head.className = 'inv-type-pop-head';
+
+    const titleEl = document.createElement('span');
+    titleEl.className = 'inv-type-pop-title';
+    titleEl.textContent = titleText;
+    head.appendChild(titleEl);
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'red-dot';
+    closeBtn.setAttribute('aria-label', '关闭');
+    closeBtn.addEventListener('click', () => pop.remove());
+    head.appendChild(closeBtn);
+
+    card.appendChild(head);
+
+    const body = document.createElement('div');
+    body.className = 'inv-type-pop-body';
+
+    // 筛选记录
+    let matched = [];
+    if (filterType === 'in') {
+        matched = invRecords.filter((r) => r.type === 'in');
+    } else if (filterType === 'out') {
+        matched = invRecords.filter((r) => r.type === 'out' || r.type === 'panelZ');
+    } else if (filterType === 'stock') {
+        matched = invRecords.length ? [invRecords[0]] : [];
+    }
+
+    if (!matched.length) {
+        const empty = document.createElement('div');
+        empty.className = 'inv-type-empty';
+        empty.textContent = '暂无记录';
+        body.appendChild(empty);
+    } else {
+        matched.forEach((rec) => {
+            const row = document.createElement('div');
+            row.className = 'inv-type-item-row';
+
+            const timeLabel = document.createElement('div');
+            timeLabel.className = 'inv-type-time-label';
+            timeLabel.textContent = `更新时间:${rec.time}`;
+            row.appendChild(timeLabel);
+
+            if (filterType === 'stock') {
+                const list = document.createElement('div');
+                list.className = 'inv-stock-list';
+                let items;
+                if (Array.isArray(rec.items) && rec.items.length) {
+                    items = rec.items;
+                } else if (rec.stock && typeof rec.stock === 'object') {
+                    items = Object.keys(rec.stock).map((name) => {
+                        const cur = invItems.find((it) => it.name === name);
+                        return { name, color: cur ? cur.color : 'white' };
+                    });
+                } else {
+                    items = invItems;
+                }
+                renderGroupedItems(list, items, (item) => {
+                    const btn = document.createElement('span');
+                    btn.className = `inv-stock-btn inv-cat-${item.color}`;
+                    btn.innerHTML = `<span class="inv-stock-name">${escapeHtml(item.name)}</span><span class="inv-qty">${rec.stock[item.name] || 0}</span>` + (['牛','羊','鸡','鸡翅'].includes(item.name) ? '<span class="inv-star">★</span>' : '');
+                    return btn;
+                });
+                row.appendChild(list);
+            } else {
+                const groupWrap = document.createElement('div');
+                groupWrap.className = 'inv-cat-group';
+                (rec.changed || []).forEach((c) => {
+                    const btn = document.createElement('span');
+                    btn.className = 'inv-stock-btn inv-btn-changed';
+                    btn.innerHTML = `<span class="inv-stock-name">${escapeHtml(c.name)}</span><span class="inv-qty">${c.del ? 'del' : c.qty}</span>` + (['牛','羊','鸡','鸡翅'].includes(c.name) ? '<span class="inv-star">★</span>' : '');
+                    groupWrap.appendChild(btn);
+                });
+                row.appendChild(groupWrap);
+            }
+
+            body.appendChild(row);
+        });
+    }
+
+    card.appendChild(body);
+    pop.appendChild(card);
+    pop.addEventListener('click', (e) => {
+        if (e.target === pop) pop.remove();
+    });
+    // 直接挂载到 body，确保不被父级层叠遮挡
+    document.body.appendChild(pop);
+}
+
+const tabInBtn = document.getElementById('invFullTabIn');
+const tabOutBtn = document.getElementById('invFullTabOut');
+const tabStockBtn = document.getElementById('invFullTabStock');
+if (tabInBtn) tabInBtn.addEventListener('click', () => openInvTypePopup('in', '入库记录'));
+if (tabOutBtn) tabOutBtn.addEventListener('click', () => openInvTypePopup('out', '出库记录'));
+if (tabStockBtn) tabStockBtn.addEventListener('click', () => openInvTypePopup('stock', '库存记录'));
 
 //#endregion
 
