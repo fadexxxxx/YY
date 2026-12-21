@@ -18865,7 +18865,7 @@ function openInvTypePopup(filterType, titleText) {
                 groupWrap.className = 'inv-cat-group';
                 (rec.changed || []).forEach((c) => {
                     const btn = document.createElement('span');
-                    btn.className = 'inv-stock-btn inv-btn-changed';
+                    btn.className = `inv-stock-btn inv-btn-changed inv-cat-${c.color || 'white'}`;
                     btn.innerHTML = `<span class="inv-stock-name">${escapeHtml(c.name)}</span><span class="inv-qty">${c.del ? 'del' : c.qty}</span>` + (['牛','羊','鸡','鸡翅'].includes(c.name) ? '<span class="inv-star">★</span>' : '');
                     groupWrap.appendChild(btn);
                 });
