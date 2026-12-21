@@ -18236,14 +18236,14 @@ function buildInvRecordBox(rec) {
 
         const changedTag = document.createElement('div');
         changedTag.className = 'inv-section-tag';
-        changedTag.textContent = rec.type === 'in' ? '入库' : (rec.type === 'out' ? '出库' : '变动');
+        changedTag.textContent = rec.type === 'in' ? '入库' : '出库';
         changedSection.appendChild(changedTag);
 
         const changedWrap = document.createElement('div');
         changedWrap.className = 'inv-changed-list';
         renderGroupedItems(changedWrap, rec.changed, (item) => {
             const btn = document.createElement('span');
-            btn.className = 'inv-stock-btn inv-btn-changed';
+            btn.className = `inv-stock-btn inv-btn-changed inv-cat-${item.color || 'white'}`;
             btn.innerHTML = `<span class="inv-stock-name">${escapeHtml(item.name)}</span><span class="inv-qty">${item.del ? 'del' : item.qty}</span>` + (['牛','羊','鸡','鸡翅'].includes(item.name) ? '<span class="inv-star">★</span>' : '');
             return btn;
         });

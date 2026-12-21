@@ -7217,14 +7217,18 @@
     line-height:1;
     display:inline-block;
   }
-  .inv-btn-changed {
-    background:linear-gradient(135deg,#e9d5ff,#d8b4fe) !important;
-    color:#202020 !important;
-  }
+  /* inv-btn-changed: 背景改用各分类自身颜色（与其他位置一致） */
   .inv-changed-list {
     display:flex;
-    flex-direction:column;
+    flex-direction:row;
+    flex-wrap:wrap;
     gap:10px;
+    align-items:flex-start;
+    justify-content:flex-start;
+  }
+  /* 入库/出库：同一行排列，不同分类之间加一个明显间隔 */
+  .inv-changed-list .inv-cat-group + .inv-cat-group {
+    margin-left:20px;
   }
   .inv-box-divider {
     width:100%;
