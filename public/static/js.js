@@ -18698,9 +18698,9 @@ function openInvFull() {
     // 每个记录一列：整列单一背景（从日期行下方开始）
     records.forEach((rec, ri) => {
         const older = records[ri + 1];
-        const headColor = `hsl(${(ri * 137) % 360},65%,82%)`;
+        const headCls = rec.type === 'in' ? 'inv-full-time-in' : 'inv-full-time-out';
         html += `<div class="inv-full-col">`;
-        html += `<div class="inv-full-head"> <span class="inv-stock-btn inv-full-time" style="background:${headColor}">${escapeHtml(shortInvFullTime(rec.time))}</span></div>`;
+        html += `<div class="inv-full-head"> <span class="inv-stock-btn inv-full-time ${headCls}">${escapeHtml(shortInvFullTime(rec.time))}</span></div>`;
         html += `<div class="inv-full-col-body ${colCls(rec)}">`;
         rowEntries.forEach((en) => {
             const q = (rec.stock && rec.stock[en.name] != null) ? rec.stock[en.name] : 0;

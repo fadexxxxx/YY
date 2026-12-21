@@ -7077,36 +7077,6 @@
     box-shadow:0 15px 30px -10px #f59e0b,inset 0 3px 6px rgb(255 255 255/40%);
   }
 
-/*! DUP-007 冗余已注释（恢复：删掉本注释与下方原文即可）
-    位置: desktop 11 总报表
-    选择器: .tr-custom-table th .tr-custom-editable,
-.tr-custom-table td .tr-custom-editable
-.tr-custom-table th .tr-custom-editable,
-.tr-custom-table td .tr-custom-editable{
-  min-height: 44px;
-  line-height: 44px;
-}
-*/
-
-/*! DUP-008 冗余已注释（恢复：删掉本注释与下方原文即可）
-    位置: desktop 11 总报表
-    选择器: .report-summary-item .value
-.report-summary-item .value{
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-*/
-
-/*! DUP-009 冗余已注释（恢复：删掉本注释与下方原文即可）
-    位置: desktop 11 总报表
-    选择器: .report-summary-item.total
-.report-summary-item.total{
-  background: #f0f0f0;
-}
-*/
 /* #endregion */
 /* #region 12 库存 */
   :root {
@@ -7500,21 +7470,19 @@
   .inv-full-time {
     background:linear-gradient(135deg,#f1f5f9,#cbd5e1);
   }
+  .inv-full-time.inv-full-time-in {
+    background:linear-gradient(180deg,#d4ffd4,#b8f5b8);
+  }
+  .inv-full-time.inv-full-time-out {
+    background:linear-gradient(180deg,#ab69ffeb,#9a7cff);
+  }
   .inv-full-col-body {
     display:flex;
     flex-direction:column;
     border-radius:10px;
     margin:0 3px;
   }
-  .inv-full-col-in {
-    border:4px solid #b8f5b8;
-  }
-  .inv-full-col-out {
-    border:4px solid #9a7cff;
-  }
-  .inv-full-col-panelz {
-    border:4px solid #9061ff;
-  }
+
   .inv-full-diff {
     position:absolute;
     top:-8px;
@@ -8036,6 +8004,25 @@
     }
     .inv-stock-btn {
       font-size:20px;
+    }
+    /* 桌面端按钮内部：左文字右数字，各自固定宽度、左对齐 */
+    .inv-stock-btn .inv-stock-name,
+    .inv-stock-btn .inv-settings-name {
+      flex:0 0 60px;
+      width:60px;
+      text-align:left;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+    .inv-stock-btn .inv-qty,
+    .inv-stock-btn .inv-settings-qty,
+    .inv-stock-btn .inv-settings-unit {
+      flex:0 0 44px;
+      text-align:left;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
     }
     .inv-pager {
       display:none;
@@ -13673,6 +13660,15 @@
     display:grid;
     grid-template-columns:repeat(3,minmax(0,1fr));
   }
+  /* 移动端变动区：所有按钮连续排列，每行三个，不分类别 */
+  .inv-changed-list {
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:10px;
+  }
+  .inv-changed-list .inv-cat-group {
+    display:contents;
+  }
   #invStockRecords>.inv-stock-box {
     width:98%;
     margin:0 5px;
@@ -13820,20 +13816,22 @@
     width:45px;
     text-align:left;
     white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
   }
   .inv-stock-btn .inv-qty,
   .inv-stock-btn .inv-settings-qty {
-    flex:1 1 auto;
-    min-width:0;
-    width:auto;
-    height:auto;
+    flex:0 0 34px;
+    width:34px;
     text-align:left;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
   }
   .inv-stock-btn .inv-settings-unit {
-    flex:1 1 auto;
-    min-width:0;
-    width:auto;
-    height:auto;
+    flex:0 0 34px;
+    width:34px;
+    text-align:left;
   }
   .inv-full-box {
     max-width:none;
