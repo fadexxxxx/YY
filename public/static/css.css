@@ -7533,7 +7533,7 @@
     0 0 5px #fff;
   }
   #invStockRecords>.inv-stock-box {
-    height:25%;
+    height:auto;
   }
   .inv-update-time {
     font-size:16px;
@@ -8045,8 +8045,9 @@
       justify-content:center;
     }
     .inv-edit-overlay {
-      align-items:flex-start;
-      padding-top:18vh;
+      align-items:center;
+      justify-content:center;
+      padding-top:0;
     }
     .inv-detail-pop {
       align-items:flex-start;

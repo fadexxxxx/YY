@@ -18098,7 +18098,7 @@ function openInvDetail(rec) {
     card.className = 'inv-detail-card';
     const typeSpan = document.createElement('span');
     typeSpan.className = 'inv-record-type';
-    typeSpan.textContent = rec.type === 'panelZ' ? 'panelZ' : (rec.type === 'in' ? '入库' : '出库');
+    typeSpan.textContent = rec.type === 'in' ? '入库' : '出库';
     card.appendChild(typeSpan);
     const grid = document.createElement('div');
     grid.className = 'inv-detail-grid';
@@ -18206,7 +18206,7 @@ function buildInvRecordBox(rec) {
         panel.hidden = true;
         const typeSpan = document.createElement('span');
         typeSpan.className = 'inv-record-type';
-        typeSpan.textContent = rec.type === 'panelZ' ? 'panelZ' : (rec.type === 'in' ? '入库' : '出库');
+        typeSpan.textContent = rec.type === 'in' ? '入库' : '出库';
         panel.appendChild(typeSpan);
         (rec.changed || []).forEach((c) => {
             const item = document.createElement('span');
